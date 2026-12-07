@@ -9,7 +9,7 @@ FLOORS={"dock":.24, "top":.41, "panel":.48}
 def clear(prefs):
     return prefs["nettete"] >= 55
 
-def css(prefs, surface, sample=None):
+def css(prefs, surface, sample=None, lens=None):
     target={"dock":DOCK,"top":TOP,"panel":PANEL}[surface]
     width, regions=sample if surface=="dock" and sample else (None,None)
     # The veil strength is progressive; Hyprland blur is an on/off layer
@@ -19,9 +19,10 @@ def css(prefs, surface, sample=None):
     if regions is not None:
         regions=[(x,1-(1-alpha)*(1-veil)) for x,alpha in regions]
     material=contraste.css(100-prefs["transparence"],width,regions,prefs["reflets"],
-                           target=target,floor=floor)
+                           target=target,floor=floor,lens=lens)
     radius=min(16,prefs["arrondi"]) if surface=="top" else prefs["arrondi"]
     light=prefs["reflets"]/100
+    if surface=="dock": light*=.66
     lines=[f"border-radius: {radius}px;",
            f"border-color: rgba(255,255,255,{.18+.31*light:.3f});",
            f"box-shadow: inset 0 1px rgba(255,255,255,{.75*light:.3f}), "

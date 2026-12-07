@@ -50,8 +50,14 @@ RIM = (
     "linear-gradient(180deg,rgba(255,255,255,.31),rgba(255,255,255,.06) 8%,transparent 30%,transparent 67%,rgba(12,13,16,.21) 96%,rgba(255,255,255,.18))",
 )
 
+LENS_RIM = (
+    "radial-gradient(ellipse at 9% 0%,rgba(255,255,255,.10),transparent 59%)",
+    "radial-gradient(ellipse at 90% 100%,rgba(255,255,255,.08),transparent 60%)",
+    "linear-gradient(180deg,rgba(255,255,255,.10),transparent 14%,transparent 80%,rgba(12,13,16,.14) 97%,rgba(255,255,255,.09))",
+)
+
 def css(level, width=None, regions=None, reflets=65, *,
-        target="window#waybar.apple-dock-auto .modules-center", floor=.24):
+        target="window#waybar.apple-dock-auto .modules-center", floor=.24, lens=None):
     mist = .90 * (level / 100)**1.08
     if regions is None:
         alpha = 1 - (1-floor) * (1-mist)
@@ -65,18 +71,25 @@ def css(level, width=None, regions=None, reflets=65, *,
     ratio=reflets/65
     reflections=tuple(re.sub(r"rgba\(([^,]+,[^,]+,[^,]+),([.\d]+)\)",
                          lambda x: f"rgba({x[1]},{min(1.,float(x[2])*ratio):.3f})", layer)
-                      for layer in RIM)
-    images = ",\n    ".join((*reflections, tint))
-    span = f"{width}px 100%" if regions is not None else "100% 100%"
+                      for layer in (LENS_RIM if target=="window#waybar.apple-dock-auto .modules-center" else RIM))
+    layers=[*reflections,tint]
+    sizes=["100% 100%"]*3+[f"{width}px 100%" if regions is not None else "100% 100%"]
+    if lens:
+        image_width,uri=lens
+        layers.append(f'url("{uri}")')
+        sizes.append(f"{image_width}px 100%")
+    images=",\n    ".join(layers)
+    position=", ".join(["center center"]*len(layers))
+    repeat=", ".join(["no-repeat"]*len(layers))
     return (
         f"\n{target} {{"
         f"\n  background-image: {images};"
-        f"\n  background-size: 100% 100%, 100% 100%, 100% 100%, {span};"
-        "\n  background-position: center center, center center, center center, center center;"
-        "\n  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;\n}\n"
+        f"\n  background-size: {', '.join(sizes)};"
+        f"\n  background-position: {position};"
+        f"\n  background-repeat: {repeat};\n}}\n"
     )
 
-def sample(x,y,width,height):
+def sample(x,y,width,height,*,keep_pixels=False):
     exe=shutil.which("grim")
     if not exe: return None
     geometry=f"{int(x)},{int(y)} {int(width)}x{int(height)}"
@@ -86,6 +99,7 @@ def sample(x,y,width,height):
                            stdout=subprocess.PIPE,timeout=.28,check=True)
         w,h,p=ppm(job.stdout)
         if w!=width or h!=height: return None
-        return w,stops(w,h,p)
+        areas=stops(w,h,p)
+        return (w,areas,h,p) if keep_pixels else (w,areas)
     except (OSError,ValueError,subprocess.SubprocessError):
         return None

@@ -1,4 +1,4 @@
-CACHYOS / HYPRLAND — Apple Glass V9.5
+CACHYOS / HYPRLAND — Apple Glass V9.6
 
 Arrête l’essai précédent avec Ctrl+C dans son terminal.
 Extrais le ZIP. Dans Arch-Apple-Glass-V8, lance : bash essayer.sh
@@ -47,16 +47,26 @@ Super+Espace utilise le même lanceur que le dock si la liaison peut être
 sauvegardée. L’essai restaure l’ancienne liaison à l’arrêt. Pour ne pas la
 modifier : bash essayer.sh --sans-raccourci
 
-V9.5 : le panneau s’ancre sous la barre du haut en layer-shell Wayland.
+V9.6 : le panneau s’ancre sous la barre du haut en layer-shell Wayland.
 La transparence, les reflets, l’arrondi et le netteté du fond suivent
 le même réglage sur le dock, la barre du haut et le panneau. Le panneau
 et la barre gardent un peu de teinte pour que les textes restent lisibles.
 L’espacement ajuste les icônes du dock et les éléments de la barre.
 
 BORDS DES FENÊTRES
-La V9.5 supprime les marges externes des fenêtres en mosaïque et leur
+La V9.6 supprime les marges externes des fenêtres en mosaïque et leur
 arrondi de compositeur. L’espacement entre deux fenêtres et l’arrondi
 des fenêtres flottantes restent. La Waybar du haut rejoint le premier
 rang des fenêtres sans bande de fond entre les deux. Ctrl+C restaure
 les marges d’origine. Pour préférer l’ancien agencement, utilise
 bash essayer.sh --avec-marges
+
+LENTILLE D’EAU
+En mode Clear, la V9.6 déforme la bande que grim lit sous le dock, dans
+la partie centrale de l’écran, surtout près des bords du verre. Le
+milieu du verre reste dégagé. L’image se renouvelle à chaque apparition,
+pas en permanence. Les pixels restent dans des fichiers anonymes en RAM
+partagés avec Waybar ; aucune image n’est écrite sur disque ni envoyée.
+Le curseur Reflets et lentille du dock dose cet effet. Si grim manque ou
+en mode givré, l’effet n’est pas appliqué. --sans-refraction laisse le
+contraste adaptatif actif ; --sans-sondage désactive les deux.

@@ -117,7 +117,7 @@ def panel(session):
     getval=fn(gtk,"gtk_range_get_value",(P,),D)
     controls={}
     names={"espacement":"Espacement des icônes","arrondi":"Arrondi des coins",
-           "transparence":"Transparence du verre","reflets":"Intensité des reflets",
+           "transparence":"Transparence du verre","reflets":"Reflets et lentille du dock",
            "nettete":"Netteté du fond · givré → Clear"}
     values=read(session)
     for k,caption in names.items():

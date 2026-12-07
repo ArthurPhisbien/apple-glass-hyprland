@@ -18,6 +18,7 @@ import contraste
 import mouvement
 import reglages
 import matiere
+import lentille
 import raccourci
 
 ROOT = Path(__file__).resolve().parent
@@ -100,6 +101,7 @@ def run():
                      help="Durée du mouvement de 160 à 1000 ms, ou 0 pour le désactiver")
     cli.add_argument("--sans-raccourci",action="store_true",help="Laisser Super+Espace intact")
     cli.add_argument("--avec-marges",action="store_true",help="Garder le retrait habituel des fenêtres et de la barre")
+    cli.add_argument("--sans-refraction",action="store_true",help="Garder le contraste adaptatif et couper la lentille")
     settings=cli.parse_args()
     if settings.animation_ms and not 160 <= settings.animation_ms <= 1000:
         cli.error("--animation-ms doit valoir 0 ou être compris entre 160 et 1000")
@@ -124,9 +126,9 @@ def run():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit("Un essai tourne déjà. Ctrl+C dans son terminal pour revenir.")
-        preview(endpoint, monitors, display, not settings.sans_sondage, settings.verre, settings.animation_ms, not settings.sans_raccourci, not settings.avec_marges)
+        preview(endpoint, monitors, display, not settings.sans_sondage, settings.verre, settings.animation_ms, not settings.sans_raccourci, not settings.avec_marges, not settings.sans_refraction)
 
-def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True):
+def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True, refraction=True):
     old = original_waybar(display)
     if len(old) > 1:
         raise SystemExit("Plusieurs Waybar tournent dans cette session. Rien n’a été changé.")
@@ -158,15 +160,24 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     prefs = reglages.read(prefs_file)
     if level is not None:
         prefs["transparence"] = 100-level
+    lens_buffer=None
     def render(sample):
-        return base_css + reglages.style(prefs) + matiere.css(prefs,"dock",sample)
+        lens=None
+        if lens_buffer and sample and len(sample)==4 and sample[0]>=64 and matiere.clear(prefs) and prefs["reflets"]:
+            width,_,height,pixels=sample
+            strength=(prefs["reflets"]/100)*(.66+.34*prefs["nettete"]/100)
+            try:
+                lens=lens_buffer.put(width,height,pixels,strength)
+            except OSError as exc:
+                print(f"Lentille indisponible : {exc}",flush=True)
+        return base_css + reglages.style(prefs) + matiere.css(prefs,"dock",sample[:2] if sample else None,lens)
     def render_top():
         return top_base + matiere.css(prefs,"top") + matiere.top_spacing(prefs)
     fallback_css = render(None)
     adapt=adapt and bool(shutil.which("grim"))
     if not adapt:
         print("Contraste fixe (grim absent ou sondage désactivé).",flush=True)
-    with tempfile.TemporaryDirectory(prefix="v9.5-",dir=state) as work, (state / "essai.log").open("a") as log:
+    with tempfile.TemporaryDirectory(prefix="v9.6-",dir=state) as work, (state / "essai.log").open("a") as log:
         flags["stdout"] = log
         try:
             tmp=Path(work)
@@ -193,7 +204,14 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             top_path=tmp/"haut.json"
             top_path.write_text(json.dumps(top_cfg))
             children.append(subprocess.Popen(["waybar","-c",str(top_path),"-s",str(top_css)],**flags))
-            children.append(subprocess.Popen(["waybar","-c",str(cfg_path),"-s",str(dock_css)],**flags))
+            dock_flags=dict(flags)
+            if adapt and refraction:
+                try:
+                    lens_buffer=lentille.MemoryLens()
+                    dock_flags["pass_fds"]=tuple(lens_buffer.fds)
+                except (OSError,AttributeError) as exc:
+                    print(f"Lentille en RAM indisponible : {exc}",flush=True)
+            children.append(subprocess.Popen(["waybar","-c",str(cfg_path),"-s",str(dock_css)],**dock_flags))
             time.sleep(1.7)
             if quitting:
                 return
@@ -301,7 +319,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                         if adapt and dock_monitors:
                             m=dock_monitors[0]
                             w,h=map(round,size(m))
-                            overlay=contraste.sample(m["x"],m["y"]+h-84,w,59)
+                            overlay=contraste.sample(m["x"],m["y"]+h-84,w,59,keep_pixels=lens_buffer is not None)
                             if overlay is None and not warned:
                                 print("Lecture de la zone indisponible : verre teinté de secours.",flush=True)
                                 warned=True
@@ -321,10 +339,12 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     if full or (not motion_ms and now - last_leave >= .17):
                         dock.send_signal(signal.SIGUSR2)
                         shown = False
+                        overlay = None
                         close_at = None
                     elif close_at is not None and now - close_at >= exit_ms / 1000 + .09:
                         dock.send_signal(signal.SIGUSR2)
                         shown = False
+                        overlay = None
                         close_at = None
                     elif motion_ms and close_at is None and now - last_leave >= .20:
                         motion_id += 1
@@ -341,6 +361,8 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     print(f"Vérifie Super+Espace ; hyprctl reload si nécessaire : {exc}",file=sys.stderr)
             for p in reversed(children):
                 stop_child(p)
+            if lens_buffer:
+                lens_buffer.close()
             if dock_rule:
                 try:
                     fenetres.dock_effect(False)
