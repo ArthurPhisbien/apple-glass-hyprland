@@ -99,6 +99,7 @@ def run():
     cli.add_argument("--animation-ms", type=int, default=440, metavar="MS",
                      help="Durée du mouvement de 160 à 1000 ms, ou 0 pour le désactiver")
     cli.add_argument("--sans-raccourci",action="store_true",help="Laisser Super+Espace intact")
+    cli.add_argument("--avec-marges",action="store_true",help="Garder le retrait habituel des fenêtres et de la barre")
     settings=cli.parse_args()
     if settings.animation_ms and not 160 <= settings.animation_ms <= 1000:
         cli.error("--animation-ms doit valoir 0 ou être compris entre 160 et 1000")
@@ -123,9 +124,9 @@ def run():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit("Un essai tourne déjà. Ctrl+C dans son terminal pour revenir.")
-        preview(endpoint, monitors, display, not settings.sans_sondage, settings.verre, settings.animation_ms, not settings.sans_raccourci)
+        preview(endpoint, monitors, display, not settings.sans_sondage, settings.verre, settings.animation_ms, not settings.sans_raccourci, not settings.avec_marges)
 
-def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True):
+def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True):
     old = original_waybar(display)
     if len(old) > 1:
         raise SystemExit("Plusieurs Waybar tournent dans cette session. Rien n’a été changé.")
@@ -137,6 +138,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     stopped_old = False
     former_look = None
     dock_rule = False
+    tile_rule = False
     initial_bind = None
     quitting = False
     def interrupt(_sig, _frame):
@@ -164,7 +166,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     adapt=adapt and bool(shutil.which("grim"))
     if not adapt:
         print("Contraste fixe (grim absent ou sondage désactivé).",flush=True)
-    with tempfile.TemporaryDirectory(prefix="v9.4-",dir=state) as work, (state / "essai.log").open("a") as log:
+    with tempfile.TemporaryDirectory(prefix="v9.5-",dir=state) as work, (state / "essai.log").open("a") as log:
         flags["stdout"] = log
         try:
             tmp=Path(work)
@@ -185,7 +187,12 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                 dock_rule = True
             except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                 print(f"Effet natif du dock indisponible : {exc}", flush=True)
-            children.append(subprocess.Popen(["waybar","-c",str(ROOT/"haut.json"),"-s",str(top_css)],**flags))
+            top_cfg=json.loads((ROOT/"haut.json").read_text())
+            if edge:
+                top_cfg.update({"margin-top":0,"margin-left":0,"margin-right":0})
+            top_path=tmp/"haut.json"
+            top_path.write_text(json.dumps(top_cfg))
+            children.append(subprocess.Popen(["waybar","-c",str(top_path),"-s",str(top_css)],**flags))
             children.append(subprocess.Popen(["waybar","-c",str(cfg_path),"-s",str(dock_css)],**flags))
             time.sleep(1.7)
             if quitting:
@@ -205,10 +212,16 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                 if alive(pid):
                     raise RuntimeError("La barre d’origine est toujours active. Essai arrêté.")
             try:
-                former_look = fenetres.start(True)
+                former_look = fenetres.start(True,edge=edge)
                 print("Décor des fenêtres appliqué pour cette session.", flush=True)
             except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as exc:
                 print(f"Dock actif, mais décor des fenêtres non disponible : {exc}", flush=True)
+            if edge:
+                try:
+                    fenetres.tiled_edges()
+                    tile_rule=True
+                except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+                    print(f"Coins des fenêtres inchangés : {exc}",flush=True)
             if shortcut:
                 try:
                     initial_bind=raccourci.install(ROOT)
@@ -333,6 +346,11 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     fenetres.dock_effect(False)
                 except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                     print(f"Règle temporaire du dock non désactivée : {exc}", file=sys.stderr)
+            if tile_rule:
+                try:
+                    fenetres.tiled_edges(False)
+                except (OSError,RuntimeError,subprocess.SubprocessError) as exc:
+                    print(f"Coins des fenêtres : hyprctl reload si nécessaire ({exc})",file=sys.stderr)
             if former_look is not None:
                 try:
                     fenetres.restore(former_look)

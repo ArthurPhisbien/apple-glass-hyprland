@@ -27,6 +27,10 @@ def apply_lua(code):
         raise RuntimeError(answer or "Réglage non confirmé par Hyprland.")
 
 def gaps(value):
+    if isinstance(value,dict):
+        value=[value.get(k) for k in ("top","right","bottom","left")]
+    if isinstance(value,(tuple,list)) and 1<=len(value)<=4 and all(type(x) is int for x in value):
+        value=" ".join(map(str,value))
     if type(value) is int:
         value = str(value)
     if not isinstance(value, str) or not re.fullmatch(r"\s*\d+(?:\s+\d+){0,3}\s*", value):
@@ -42,7 +46,14 @@ def gaps(value):
 def query(key):
     data=json.loads(ctl("-j","getoption",key))
     if key==GAP:
-        return gaps(next((data[x] for x in ("css","custom","str","int") if x in data), None))
+        values=[data[k] for k in ("css","custom","value","str") if k in data]
+        if all(k in data for k in ("top","right","bottom","left")):
+            values.insert(0,data)
+        if "int" in data: values.append(data["int"])
+        for value in values:
+            try: return gaps(value)
+            except ValueError: pass
+        raise ValueError("Format des marges Hyprland non reconnu.")
     if key in BLUR:
         b=data.get("bool",data.get("int"))
         if type(b) is bool or (type(b) is int and b in (0,1)): return bool(b)
@@ -56,7 +67,11 @@ def set_values(values):
     if not values.keys() <= set(PROFILE)|BLUR.keys()|{GAP}:
         raise ValueError("Option de décor non validée.")
     def value(key,v):
-        if key==GAP: return json.dumps(gaps(v))
+        if key==GAP:
+            distances=gaps(v).split()
+            if len(set(distances))==1: return distances[0]
+            return "{"+",".join(f"{side}={n}" for side,n in
+                                zip(("top","right","bottom","left"),distances))+"}"
         if key in BLUR:
             if type(v) is not bool: raise ValueError("Valeur de flou non valide.")
             return "true" if v else "false"
@@ -102,10 +117,10 @@ def restore(state):
     except (ValueError,RuntimeError,OSError,subprocess.SubprocessError,TypeError,KeyError) as exc: problems.append(str(exc))
     if problems: raise RuntimeError("; ".join(problems))
 
-def start(auto_hide=False):
+def start(auto_hide=False, *, edge=False):
     profile=dict(PROFILE)
-    # The bottom strip owns its space in fixed mode; remove the extra outer gap.
-    if not auto_hide: profile[GAP]="0 0 0 0"
+    # When edge-to-edge is requested, leave the spacing between windows intact.
+    if edge or not auto_hide: profile[GAP]="0 0 0 0"
     before={}
     for key,value in dict(profile,**BLUR).items():
         if key==GAP: continue
@@ -119,7 +134,7 @@ def start(auto_hide=False):
         try: before[GAP]=query(GAP)
         except (ValueError,OSError,subprocess.SubprocessError):
             profile.pop(GAP)
-            print("Fond de dock activé ; les marges externes n’ont pas été modifiées.",flush=True)
+            print("Marges externes non modifiées : impossible de sauvegarder leur valeur d’origine.",flush=True)
     originals={}
     animations={}
     try:
@@ -161,4 +176,24 @@ if not __arch_glass_v93_{active} then
 end
 if __arch_glass_v93_{inactive} then __arch_glass_v93_{inactive}:set_enabled(false) end
 __arch_glass_v93_{active}:set_enabled(true)
+""")
+
+
+def tiled_edges(enabled=True):
+    """Only tiled windows lose compositor rounding; floating windows keep it."""
+    if not enabled:
+        apply_lua("""
+if __arch_glass_v95_tiled then
+  __arch_glass_v95_tiled:set_enabled(false)
+  __arch_glass_v95_tiled = nil
+end
+""")
+        return
+    apply_lua("""
+__arch_glass_v95_tiled = hl.window_rule({
+  name = "arch-glass-v95-tiled",
+  match = { float = false },
+  rounding = 0
+})
+__arch_glass_v95_tiled:set_enabled(true)
 """)

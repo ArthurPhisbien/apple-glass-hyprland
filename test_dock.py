@@ -34,7 +34,7 @@ class DockTests(unittest.TestCase):
             if clock>103.2: callbacks[signal.SIGINT](signal.SIGINT,None)
             return {"x":960,"y":1079 if 102.2<clock<102.45 else 470}
         try:
-            with tempfile.TemporaryDirectory() as t, patch.dict(profil.os.environ,{"XDG_STATE_HOME":t}), patch.object(profil,'original_waybar',return_value=[]), patch.object(profil.signal,'signal',side_effect=lambda n,f: callbacks.update({n:f})),patch.object(profil,'ipc',side_effect=ipc),patch.object(profil.subprocess,'Popen',side_effect=Process),patch.object(profil.fenetres,'start',return_value=None),patch.object(profil.fenetres,'dock_effect'),patch.object(profil.time,'sleep',side_effect=sleep),patch.object(profil.time,'monotonic',side_effect=lambda:clock):
+            with tempfile.TemporaryDirectory() as t, patch.dict(profil.os.environ,{"XDG_STATE_HOME":t}), patch.object(profil,'original_waybar',return_value=[]), patch.object(profil.signal,'signal',side_effect=lambda n,f: callbacks.update({n:f})),patch.object(profil,'ipc',side_effect=ipc),patch.object(profil.subprocess,'Popen',side_effect=Process),patch.object(profil.fenetres,'start',return_value=None),patch.object(profil.fenetres,'dock_effect'),patch.object(profil.fenetres,'tiled_edges'),patch.object(profil.time,'sleep',side_effect=sleep),patch.object(profil.time,'monotonic',side_effect=lambda:clock):
                 profil.preview(None,[screen],"test",False,None,0,False)
         finally:
             if lock: lock.close()

@@ -18,7 +18,7 @@ projet, depuis un terminal de ta session Hyprland :
 
 ```bash
 bash installer.sh
-bash "${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland/9.4/essayer.sh"
+bash "${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland/9.5/essayer.sh"
 ```
 
 Tu peux aussi lancer directement `bash essayer.sh` sans installation. L’installateur
