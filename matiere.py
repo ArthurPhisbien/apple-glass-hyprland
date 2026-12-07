@@ -1,0 +1,32 @@
+"""One glass material for both Waybars and the settings surface."""
+import contraste
+
+DOCK="window#waybar.apple-dock-auto .modules-center"
+TOP="window#waybar.apple-menu > box"
+PANEL="window#glass-settings.background, window#glass-settings"
+FLOORS={"dock":.24, "top":.46, "panel":.57}
+
+def css(prefs, surface, sample=None):
+    target={"dock":DOCK,"top":TOP,"panel":PANEL}[surface]
+    width, regions=sample if surface=="dock" and sample else (None,None)
+    material=contraste.css(100-prefs["transparence"],width,regions,prefs["reflets"],
+                           target=target,floor=FLOORS[surface])
+    radius=min(16,prefs["arrondi"]) if surface=="top" else prefs["arrondi"]
+    light=prefs["reflets"]/100
+    lines=[f"border-radius: {radius}px;",
+           f"border-color: rgba(255,255,255,{.18+.31*light:.3f});",
+           f"box-shadow: inset 0 1px rgba(255,255,255,{.75*light:.3f}), "
+           f"inset 0 -1px rgba(255,255,255,{.30*light:.3f});"]
+    return material+f"\n{target} {{ {' '.join(lines)} }}\n"
+
+def top_spacing(prefs):
+    gap=prefs["espacement"]
+    return f"""
+window#waybar.apple-menu #tray,
+window#waybar.apple-menu #network,
+window#waybar.apple-menu #pulseaudio,
+window#waybar.apple-menu #battery,
+window#waybar.apple-menu #clock,
+window#waybar.apple-menu #custom-reglages {{ padding-left: {4+gap}px; padding-right: {4+gap}px; }}
+window#waybar.apple-menu #workspaces button {{ margin-left: {gap//2}px; margin-right: {gap//2}px; }}
+"""

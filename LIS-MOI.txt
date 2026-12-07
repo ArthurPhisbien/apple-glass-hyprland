@@ -1,4 +1,4 @@
-CACHYOS / HYPRLAND — Apple Glass V9.2.2
+CACHYOS / HYPRLAND — Apple Glass V9.3
 
 Arrête l’essai précédent avec Ctrl+C dans son terminal.
 Extrais le ZIP. Dans Arch-Apple-Glass-V8, lance : bash essayer.sh
@@ -46,3 +46,9 @@ les valeurs de la V9. Les fichiers de ~/.config restent intacts.
 Super+Espace utilise le même lanceur que le dock si la liaison peut être
 sauvegardée. L’essai restaure l’ancienne liaison à l’arrêt. Pour ne pas la
 modifier : bash essayer.sh --sans-raccourci
+
+V9.3 : le panneau s’ancre sous la barre du haut en layer-shell Wayland.
+La transparence, les reflets, l’arrondi et le mode Clear/givré suivent
+le même réglage sur le dock, la barre du haut et le panneau. Le panneau
+et la barre gardent un peu de teinte pour que les textes restent lisibles.
+L’espacement ajuste les icônes du dock et les éléments de la barre.

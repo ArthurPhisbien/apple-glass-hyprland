@@ -144,21 +144,21 @@ def dock_effect(enabled=True, clear=True):
     # Omit an explicit rule if clearing after a config reload.
     if not enabled:
         apply_lua("""
-if __arch_glass_v9_clear then __arch_glass_v9_clear:set_enabled(false) end
-if __arch_glass_v9_frost then __arch_glass_v9_frost:set_enabled(false) end
+if __arch_glass_v93_clear then __arch_glass_v93_clear:set_enabled(false) end
+if __arch_glass_v93_frost then __arch_glass_v93_frost:set_enabled(false) end
 """)
         return
     active,inactive=("clear","frost") if clear else ("frost","clear")
     apply_lua(f"""
-if not __arch_glass_v9_{active} then
-  __arch_glass_v9_{active} = hl.layer_rule({{
-    name = "arch-glass-v9-{active}",
-    match = {{ namespace = "^apple-dock-auto$" }},
+if not __arch_glass_v93_{active} then
+  __arch_glass_v93_{active} = hl.layer_rule({{
+    name = "arch-glass-v93-{active}",
+    match = {{ namespace = "^(apple-dock-auto|apple-menu|apple-glass-settings)$" }},
     no_anim = true,
     blur = {str(not clear).lower()},
     ignore_alpha = 0.02
   }})
 end
-if __arch_glass_v9_{inactive} then __arch_glass_v9_{inactive}:set_enabled(false) end
-__arch_glass_v9_{active}:set_enabled(true)
+if __arch_glass_v93_{inactive} then __arch_glass_v93_{inactive}:set_enabled(false) end
+__arch_glass_v93_{active}:set_enabled(true)
 """)

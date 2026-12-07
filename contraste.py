@@ -50,10 +50,11 @@ RIM = (
     "linear-gradient(180deg,rgba(255,255,255,.31),rgba(255,255,255,.06) 8%,transparent 30%,transparent 67%,rgba(12,13,16,.21) 96%,rgba(255,255,255,.18))",
 )
 
-def css(level, width=None, regions=None, reflets=65):
+def css(level, width=None, regions=None, reflets=65, *,
+        target="window#waybar.apple-dock-auto .modules-center", floor=.24):
     mist = .90 * (level / 100)**1.08
     if regions is None:
-        alpha = 1 - .76 * (1-mist)
+        alpha = 1 - (1-floor) * (1-mist)
         tint = f"linear-gradient(rgba(18,19,23,{alpha:.3f}),rgba(18,19,23,{alpha:.3f}))"
     else:
         def with_mist(alpha):
@@ -68,7 +69,7 @@ def css(level, width=None, regions=None, reflets=65):
     images = ",\n    ".join((*reflections, tint))
     span = f"{width}px 100%" if regions is not None else "100% 100%"
     return (
-        "\nwindow#waybar.apple-dock-auto .modules-center {"
+        f"\n{target} {{"
         f"\n  background-image: {images};"
         f"\n  background-size: 100% 100%, 100% 100%, 100% 100%, {span};"
         "\n  background-position: center center, center center, center center, center center;"

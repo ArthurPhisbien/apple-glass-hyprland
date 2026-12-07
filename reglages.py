@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 import tempfile
+import matiere
 
 RANGES={"espacement": (0,10,2), "arrondi": (0,34,26),
         "transparence": (0,100,100), "reflets": (0,100,65)}
@@ -70,14 +71,34 @@ def panel(session):
     if visual:
         fn(gtk,"gtk_widget_set_visual",(P,P))(win,visual)
     fn(gtk,"gtk_window_set_decorated",(P,I))(win,0)
+    # Layer-shell reads Wayland directly: no normal window frame, shadow,
+    # tiling or window animation can appear behind the settings panel.
+    try:
+        layer=C.CDLL("libgtk-layer-shell.so.0")
+        if not fn(layer,"gtk_layer_is_supported",(),I)():
+            raise OSError("layer-shell indisponible sur cet écran")
+        fn(layer,"gtk_layer_init_for_window",(P,))(win)
+        fn(layer,"gtk_layer_set_namespace",(P,S))(win,b"apple-glass-settings")
+        fn(layer,"gtk_layer_set_layer",(P,I))(win,2)  # TOP
+        fn(layer,"gtk_layer_set_exclusive_zone",(P,I))(win,0)
+        anchor=fn(layer,"gtk_layer_set_anchor",(P,I,I))
+        margin=fn(layer,"gtk_layer_set_margin",(P,I,I))
+        for edge,pixels in ((1,9),(2,8)):  # RIGHT, TOP
+            anchor(win,edge,1)
+            margin(win,edge,pixels)
+        fn(layer,"gtk_layer_set_keyboard_mode",(P,I))(win,2)  # ON_DEMAND
+    except (OSError,AttributeError) as exc:
+        print(f"Réglages : mode fenêtre de secours ({exc})",flush=True)
     set_name=fn(gtk,"gtk_widget_set_name",(P,S))
     set_name(win,b"glass-settings")
     provider=fn(gtk,"gtk_css_provider_new",(),P)()
-    css_file=Path(__file__).with_name("reglages.css")
-    loaded=fn(gtk,"gtk_css_provider_load_from_path",(P,S,P),I)(provider,os.fsencode(css_file),None)
-    if loaded:
+    skin=Path(__file__).with_name("reglages.css").read_text()
+    load_css=fn(gtk,"gtk_css_provider_load_from_data",(P,S,C.c_ssize_t,P),I)
+    def paint(p):
+        css=(skin+matiere.css(p,"panel")).encode()
+        return bool(load_css(provider,css,len(css),None))
+    if paint(read(session)):
         fn(gtk,"gtk_style_context_add_provider_for_screen",(P,P,C.c_uint))(screen,provider,800)
-    fn(g,"g_object_unref",(P,))(provider)
     box_new=fn(gtk,"gtk_box_new",(I,I),P)
     box=box_new(1,8)
     set_name(box,b"glass-card")
@@ -130,6 +151,7 @@ def panel(session):
     def save(*_):
         new={k:round(getval(w)) for k,w in controls.items()}
         new["clear"]=bool(getclear(clear))
+        paint(new)
         try:
             write(session,new)
             settext(status,"Enregistré automatiquement".encode())
@@ -168,6 +190,7 @@ def panel(session):
     fn(glib,"g_timeout_add",(C.c_uint,timer,P),C.c_uint)(500,session_alive,None)
     fn(gtk,"gtk_widget_show_all",(P,))(win)
     fn(gtk,"gtk_main")()
+    fn(g,"g_object_unref",(P,))(provider)
 
 if __name__=="__main__":
     session=Path(os.environ["APPLE_GLASS_SESSION"])

@@ -17,6 +17,7 @@ import tempfile
 import contraste
 import mouvement
 import reglages
+import matiere
 import raccourci
 
 ROOT = Path(__file__).resolve().parent
@@ -148,7 +149,8 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     output=out.get("name")
     if not isinstance(output,str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,100}",output):
         raise RuntimeError("Écran de test non identifié.")
-    base_css=(ROOT/"verre.css").read_text()
+    top_base=(ROOT/"verre.css").read_text()
+    base_css=top_base
     if motion_ms:
         base_css += mouvement.HOVER
     prefs_file = state/"dock-reglages.json"
@@ -156,14 +158,14 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     if level is not None:
         prefs["transparence"] = 100-level
     def render(sample):
-        args = sample if sample is not None else (None,None)
-        return base_css + reglages.style(prefs) + contraste.css(
-            100-prefs["transparence"],*args,reflets=prefs["reflets"])
+        return base_css + reglages.style(prefs) + matiere.css(prefs,"dock",sample)
+    def render_top():
+        return top_base + matiere.css(prefs,"top") + matiere.top_spacing(prefs)
     fallback_css = render(None)
     adapt=adapt and bool(shutil.which("grim"))
     if not adapt:
         print("Contraste fixe (grim absent ou sondage désactivé).",flush=True)
-    with tempfile.TemporaryDirectory(prefix="v9.1-",dir=state) as work, (state / "essai.log").open("a") as log:
+    with tempfile.TemporaryDirectory(prefix="v9.3-",dir=state) as work, (state / "essai.log").open("a") as log:
         flags["stdout"] = log
         try:
             tmp=Path(work)
@@ -174,6 +176,8 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             panel_lock=(tmp/"reglages.lock").open("a")
             dock_css=tmp/"dock.css"
             dock_css.write_text(fallback_css)
+            top_css=tmp/"haut.css"
+            top_css.write_text(render_top())
             cfg=json.loads((ROOT/"dock.json").read_text())
             cfg["output"]=[output]
             cfg_path=tmp/"dock.json"
@@ -183,7 +187,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                 dock_rule = True
             except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                 print(f"Effet natif du dock indisponible : {exc}", flush=True)
-            children.append(subprocess.Popen(["waybar","-c",str(ROOT/"haut.json"),"-s",str(ROOT/"verre.css")],**flags))
+            children.append(subprocess.Popen(["waybar","-c",str(ROOT/"haut.json"),"-s",str(top_css)],**flags))
             children.append(subprocess.Popen(["waybar","-c",str(cfg_path),"-s",str(dock_css)],**flags))
             time.sleep(1.7)
             if quitting:
@@ -249,6 +253,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                         except OSError as exc:
                             print(f"Réglages de session uniquement : {exc}",flush=True)
                         fallback_css=render(None)
+                        top_css.write_text(render_top())
                         material=render(overlay)
                         last_css=material+animation
                         dock_css.write_text(last_css)

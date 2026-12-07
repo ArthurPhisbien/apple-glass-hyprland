@@ -58,5 +58,6 @@
     "format": "⚙",
     "tooltip-format": "Personnaliser le dock",
     "on-click": "python3 \"$APPLE_GLASS_DIR/reglages.py\""
-  }
+  },
+  "reload_style_on_change": true
 }
