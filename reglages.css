@@ -1,13 +1,5 @@
 /* Same neutral glass, bright rim and pill shapes as the dock. */
 window#glass-settings, window#glass-settings.background {
-  background-color: transparent; background-image: none; box-shadow: none;
-  border: 0;
-}
-#glass-card {
-  color: #f7f7fa;
-  font-family: "Inter", "Noto Sans", sans-serif;
-  font-size: 13px;
-  padding: 17px 19px;
   border: 1px solid rgba(255,255,255,.39);
   border-radius: 23px;
   background-color: transparent;
@@ -15,7 +7,16 @@ window#glass-settings, window#glass-settings.background {
     radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.20),transparent 65%),
     linear-gradient(180deg,rgba(35,36,46,.75),rgba(17,18,24,.87) 75%,rgba(30,31,37,.83));
   box-shadow: inset 0 1px rgba(255,255,255,.52),
-              inset 0 -1px rgba(255,255,255,.18), 0 4px 10px rgba(0,0,0,.40);
+              inset 0 -1px rgba(255,255,255,.18);
+}
+#glass-card {
+  color: #f7f7fa;
+  font-family: "Inter", "Noto Sans", sans-serif;
+  font-size: 13px;
+  padding: 17px 19px;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 #glass-card label { color: #f7f7fa; }
 #glass-card #glass-title { font-size: 17px; font-weight: 700; }

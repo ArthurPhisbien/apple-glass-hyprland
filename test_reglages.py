@@ -29,6 +29,12 @@ class PanelTests(unittest.TestCase):
         calls=[name for name,_ in log]
         self.assertIn("gtk_widget_show_all",calls)
         self.assertIn("gtk_main",calls)
+        self.assertEqual(calls.count("gtk_window_new"),1)
+        self.assertNotIn("gtk_container_set_border_width",calls)
+        css=pathlib.Path(reglages.__file__).with_name("reglages.css").read_text()
+        inner=css.split("#glass-card {",1)[1].split("}",1)[0]
+        self.assertIn("background: none;",inner)
+        self.assertIn("border: 0;",inner)
         names=[args[1] for name,args in log if name=="gtk_widget_set_name"]
         self.assertEqual(names,[b"glass-settings",b"glass-card",b"glass-title",
                                 b"glass-close",b"glass-subtitle",b"glass-status"])

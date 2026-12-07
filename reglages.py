@@ -81,7 +81,6 @@ def panel(session):
     box_new=fn(gtk,"gtk_box_new",(I,I),P)
     box=box_new(1,8)
     set_name(box,b"glass-card")
-    fn(gtk,"gtk_container_set_border_width",(P,C.c_uint))(win,10)
     fn(gtk,"gtk_container_add",(P,P))(win,box)
     pack=fn(gtk,"gtk_box_pack_start",(P,P,I,I,C.c_uint))
     end=fn(gtk,"gtk_box_pack_end",(P,P,I,I,C.c_uint))
