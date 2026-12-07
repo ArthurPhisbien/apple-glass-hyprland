@@ -1,0 +1,48 @@
+CACHYOS / HYPRLAND — Apple Glass V9.1
+
+Arrête l’essai précédent avec Ctrl+C dans son terminal.
+Extrais le ZIP. Dans Arch-Apple-Glass-V8, lance : bash essayer.sh
+Touche le milieu du bord inférieur avec la souris pour afficher le dock.
+
+DOCK CLEAR
+Capsule de 68 px, icônes de 32 px et reflet sur les bords. Le flou du
+dock est désactivé sur les versions compatibles pour laisser le fond
+net. La lecture locale par grim, si disponible, assombrit les zones
+claires lors de chaque apparition. Ni image copiée sur disque ni envoi.
+Rendu inspiré de Clear, sans le moteur de réfraction d’Apple.
+Teinte par défaut : 0. Si tu veux plus fumé : bash essayer.sh --verre 50
+Sans lecture de l’écran : bash essayer.sh --sans-sondage
+
+ANIMATION ET CLICS
+Le dock monte avec une courbe de ressort amorti (440 ms au total), dépasse
+sa position de 8 px environ, puis se repose. La sortie ralentit en fondu.
+Si la souris revient avant la fin de la fermeture, le dock remonte sans
+se masquer. Les icônes des applis ouvertes grossissent au survol sans
+déplacer les voisines. Pour changer le rythme : bash essayer.sh --animation-ms 500
+Pour couper ces animations : bash essayer.sh --animation-ms 0
+Waybar doit pouvoir recharger le style à chaud ; les réglages
+d’accessibilité GTK peuvent désactiver les animations.
+Les raccourcis Fichiers, Chromium et Kitty réutilisent une fenêtre
+existante. Les clics répétés pendant le lancement sont ignorés (5 s).
+Le bouton Applications n’affiche qu’un menu Wofi à la fois. Les entrées
+de ce menu gardent leur fonctionnement habituel.
+
+RETOUR
+Pas d’espace réservé en bas, ni bande permanente, ni modification de
+~/.config. Ctrl+C restaure les barres et réglages précédents.
+Journal : ~/.local/state/arch-apple-glass/essai.log
+Après un arrêt brutal seulement : hyprctl reload, puis relance Waybar
+si nécessaire.
+
+RÉGLAGES V9
+Clique ⚙ à droite de la barre du haut. Le dock reste visible pendant
+que tu règles l’espacement, l’arrondi, la transparence et les reflets.
+Clear garde le fond net ; décoché, le mode givré demande le flou natif
+de Hyprland. Ce dernier dépend de la prise en charge des règles de couche.
+Les réglages sont conservés dans le fichier dock-reglages.json sous
+${XDG_STATE_HOME:-~/.local/state}/arch-apple-glass. Réinitialiser remet
+les valeurs de la V9. Les fichiers de ~/.config restent intacts.
+
+Super+Espace utilise le même lanceur que le dock si la liaison peut être
+sauvegardée. L’essai restaure l’ancienne liaison à l’arrêt. Pour ne pas la
+modifier : bash essayer.sh --sans-raccourci

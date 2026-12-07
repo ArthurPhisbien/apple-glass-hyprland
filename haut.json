@@ -1,0 +1,62 @@
+{
+  "name": "apple-menu",
+  "position": "top",
+  "layer": "top",
+  "height": 32,
+  "margin-top": 5,
+  "margin-left": 9,
+  "margin-right": 9,
+  "exclusive": true,
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/window"
+  ],
+  "modules-center": [
+    "hyprland/workspaces"
+  ],
+  "modules-right": [
+    "tray",
+    "network",
+    "pulseaudio",
+    "battery",
+    "custom/reglages",
+    "clock"
+  ],
+  "custom/launcher": {
+    "format": "◉",
+    "on-click": "\"$APPLE_GLASS_DIR/lanceur.sh\"",
+    "tooltip-format": "Applications"
+  },
+  "hyprland/window": {
+    "max-length": 33
+  },
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "all-outputs": true
+  },
+  "tray": {
+    "icon-size": 14,
+    "spacing": 9
+  },
+  "network": {
+    "format": "⇅",
+    "format-disconnected": "Hors ligne"
+  },
+  "pulseaudio": {
+    "format": "{volume}%",
+    "format-muted": "Muet",
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "battery": {
+    "format": "{capacity}%"
+  },
+  "clock": {
+    "format": "{:%a %d %b   %H:%M}",
+    "tooltip-format": "{:%A %d %B %Y}"
+  },
+  "custom/reglages": {
+    "format": "⚙",
+    "tooltip-format": "Personnaliser le dock",
+    "on-click": "python3 \"$APPLE_GLASS_DIR/reglages.py\""
+  }
+}

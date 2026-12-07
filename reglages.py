@@ -1,0 +1,142 @@
+"""Small GTK3 panel, using the same installed GTK library as Waybar."""
+from pathlib import Path
+import ctypes as C
+import fcntl
+import json
+import os
+import tempfile
+
+RANGES={"espacement": (0,10,2), "arrondi": (0,34,26),
+        "transparence": (0,100,100), "reflets": (0,100,65)}
+DEFAULTS={k:v[2] for k,v in RANGES.items()} | {"clear": True}
+
+def read(path, default=None):
+    if default is None: default=DEFAULTS
+    try:
+        data=json.loads(Path(path).read_text())
+        if not isinstance(data,dict): return dict(default)
+    except (OSError,ValueError):
+        return dict(default)
+    result={k:max(lo,min(hi,data[k])) if type(data.get(k)) is int else default[k]
+            for k,(lo,hi,_) in RANGES.items()}
+    result["clear"]=data["clear"] if type(data.get("clear")) is bool else default["clear"]
+    return result
+
+def write(path, data):
+    path=Path(path)
+    with tempfile.NamedTemporaryFile(mode="w",dir=path.parent,delete=False) as file:
+        tmp=Path(file.name)
+        try:
+            json.dump(data,file)
+            file.close()
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+def style(p):
+    return f"""
+window#waybar.apple-dock-auto .modules-center {{ border-radius: {p['arrondi']}px; }}
+.apple-dock-auto #taskbar button, .apple-dock-auto #custom-finder,
+.apple-dock-auto #custom-browser, .apple-dock-auto #custom-terminal,
+.apple-dock-auto #custom-apps {{ margin-left: {p['espacement']}px; margin-right: {p['espacement']}px; }}
+"""
+
+def active(lock):
+    try:
+        fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    fcntl.flock(lock,fcntl.LOCK_UN)
+    return False
+
+def panel(session):
+    gtk=C.CDLL("libgtk-3.so.0")
+    g=C.CDLL("libgobject-2.0.so.0")
+    P,I,D,S=C.c_void_p,C.c_int,C.c_double,C.c_char_p
+    def fn(lib,name,types=(),ret=None):
+        f=getattr(lib,name)
+        f.argtypes=list(types); f.restype=ret
+        return f
+    if not fn(gtk,"gtk_init_check",(P,P),I)(None,None):
+        raise SystemExit("Impossible d’ouvrir les réglages GTK.")
+    win=fn(gtk,"gtk_window_new",(I,),P)(0)
+    fn(gtk,"gtk_window_set_title",(P,S))(win,"Réglages Apple Glass".encode())
+    fn(gtk,"gtk_window_set_type_hint",(P,I))(win,1)
+    fn(gtk,"gtk_window_set_default_size",(P,I,I))(win,350,-1)
+    fn(gtk,"gtk_window_set_resizable",(P,I))(win,0)
+    box_new=fn(gtk,"gtk_box_new",(I,I),P)
+    box=box_new(1,10)
+    fn(gtk,"gtk_container_set_border_width",(P,C.c_uint))(win,20)
+    fn(gtk,"gtk_container_add",(P,P))(win,box)
+    pack=fn(gtk,"gtk_box_pack_start",(P,P,I,I,C.c_uint))
+    label_new=fn(gtk,"gtk_label_new",(S,),P)
+    align=fn(gtk,"gtk_widget_set_halign",(P,I))
+    def label(parent,text):
+        widget=label_new(text.encode()); align(widget,1); pack(parent,widget,0,0,0)
+        return widget
+    heading=label(box,"")
+    fn(gtk,"gtk_label_set_markup",(P,S))(heading,b"<big><b>Personnaliser le dock</b></big>")
+    label(box,"Le dock reste visible pendant les réglages.")
+    scale=fn(gtk,"gtk_scale_new_with_range",(I,D,D,D),P)
+    setval=fn(gtk,"gtk_range_set_value",(P,D))
+    getval=fn(gtk,"gtk_range_get_value",(P,),D)
+    controls={}
+    names={"espacement":"Espacement des icônes","arrondi":"Arrondi des coins",
+           "transparence":"Transparence du verre","reflets":"Intensité des reflets"}
+    values=read(session)
+    for k,name in names.items():
+        group=box_new(1,0); pack(box,group,0,0,0)
+        label(group,name)
+        lo,hi,_=RANGES[k]
+        controls[k]=scale(0,lo,hi,1)
+        setval(controls[k],values[k]); pack(group,controls[k],0,0,0)
+    clear=fn(gtk,"gtk_check_button_new_with_label",(S,),P)(b"Clear : garder le fond net")
+    setclear=fn(gtk,"gtk_toggle_button_set_active",(P,I))
+    getclear=fn(gtk,"gtk_toggle_button_get_active",(P,),I)
+    setclear(clear,int(values["clear"])); pack(box,clear,0,0,0)
+    btn=fn(gtk,"gtk_button_new_with_label",(S,),P)("Réinitialiser".encode())
+    align(btn,2); pack(box,btn,0,0,0)
+    status=label(box,"Enregistré automatiquement")
+    settext=fn(gtk,"gtk_label_set_text",(P,S))
+    callback=C.CFUNCTYPE(None,P,P)
+    connect=fn(g,"g_signal_connect_data",(P,S,callback,P,P,I),C.c_ulong)
+    callbacks=[]
+    def on(widget,event,cb):
+        ptr=callback(cb); callbacks.append(ptr); connect(widget,event.encode(),ptr,None,None,0)
+    def save(*_):
+        new={k:round(getval(w)) for k,w in controls.items()}
+        new["clear"]=bool(getclear(clear))
+        try:
+            write(session,new)
+            settext(status,"Enregistré automatiquement".encode())
+        except OSError:
+            settext(status,"Impossible d’enregistrer le réglage".encode())
+    def reset(*_):
+        for k,w in controls.items(): setval(w,DEFAULTS[k])
+        setclear(clear,1)
+        save()
+    for w in controls.values(): on(w,"value-changed",save)
+    on(clear,"toggled",save)
+    on(btn,"clicked",reset)
+    quitmain=fn(gtk,"gtk_main_quit")
+    on(win,"destroy",lambda *_:quitmain())
+    timer=C.CFUNCTYPE(I,P)
+    @timer
+    def session_alive(_):
+        if not session.is_file():
+            quitmain()
+            return 0
+        return 1
+    glib=C.CDLL("libglib-2.0.so.0")
+    fn(glib,"g_timeout_add",(C.c_uint,timer,P),C.c_uint)(500,session_alive,None)
+    fn(gtk,"gtk_widget_show_all",(P,))(win)
+    fn(gtk,"gtk_main")()
+
+if __name__=="__main__":
+    session=Path(os.environ["APPLE_GLASS_SESSION"])
+    with (session.parent/"reglages.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(0)
+        panel(session)
