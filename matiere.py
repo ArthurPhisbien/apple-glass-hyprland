@@ -4,13 +4,22 @@ import contraste
 DOCK="window#waybar.apple-dock-auto .modules-center"
 TOP="window#waybar.apple-menu > box"
 PANEL="window#glass-settings.background, window#glass-settings"
-FLOORS={"dock":.24, "top":.46, "panel":.57}
+FLOORS={"dock":.24, "top":.41, "panel":.48}
+
+def clear(prefs):
+    return prefs["nettete"] >= 55
 
 def css(prefs, surface, sample=None):
     target={"dock":DOCK,"top":TOP,"panel":PANEL}[surface]
     width, regions=sample if surface=="dock" and sample else (None,None)
+    # The veil strength is progressive; Hyprland blur is an on/off layer
+    # rule. Never change the compositor’s global blur radius for this.
+    veil=.24*(1-prefs["nettete"]/100)
+    floor=1-(1-FLOORS[surface])*(1-veil)
+    if regions is not None:
+        regions=[(x,1-(1-alpha)*(1-veil)) for x,alpha in regions]
     material=contraste.css(100-prefs["transparence"],width,regions,prefs["reflets"],
-                           target=target,floor=FLOORS[surface])
+                           target=target,floor=floor)
     radius=min(16,prefs["arrondi"]) if surface=="top" else prefs["arrondi"]
     light=prefs["reflets"]/100
     lines=[f"border-radius: {radius}px;",

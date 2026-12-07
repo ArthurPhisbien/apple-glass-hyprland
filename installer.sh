@@ -2,7 +2,7 @@
 set -euo pipefail
 src=$(cd -- "$(dirname -- "$0")" && pwd)
 base="${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland"
-dest="$base/9.3"
+dest="$base/9.4"
 for cmd in python3 waybar wofi hyprctl flock; do
   command -v "$cmd" >/dev/null || { printf 'Dépendance manquante : %s\n' "$cmd" >&2; exit 1; }
 done

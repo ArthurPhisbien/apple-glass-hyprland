@@ -6,7 +6,7 @@ son moteur natif de réfraction.
 - Dock Clear au bord inférieur, avec animations d’ouverture et de fermeture.
 - Barre de menus et lanceur Applications (Wofi). Super+Espace appelle le même
   lanceur si le raccourci d’origine peut être sauvegardé.
-- Panneau ⚙ : espacement, arrondi, transparence, reflets et mode Clear/givré.
+- Panneau ⚙ : espacement, arrondi, transparence, reflets et netteté du fond.
 - Contraste adaptatif local par zone si `grim` est installé ; aucune capture
   n’est enregistrée ni envoyée.
 
@@ -18,7 +18,7 @@ projet, depuis un terminal de ta session Hyprland :
 
 ```bash
 bash installer.sh
-bash "${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland/9.3/essayer.sh"
+bash "${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland/9.4/essayer.sh"
 ```
 
 Tu peux aussi lancer directement `bash essayer.sh` sans installation. L’installateur

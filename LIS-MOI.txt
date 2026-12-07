@@ -1,4 +1,4 @@
-CACHYOS / HYPRLAND — Apple Glass V9.3
+CACHYOS / HYPRLAND — Apple Glass V9.4
 
 Arrête l’essai précédent avec Ctrl+C dans son terminal.
 Extrais le ZIP. Dans Arch-Apple-Glass-V8, lance : bash essayer.sh
@@ -35,10 +35,10 @@ Après un arrêt brutal seulement : hyprctl reload, puis relance Waybar
 si nécessaire.
 
 RÉGLAGES V9
-Clique ⚙ à droite de la barre du haut. Le dock reste visible pendant
+Clique ⚙ à droite de la barre du haut. Le dock garde son déclenchement habituel pendant
 que tu règles l’espacement, l’arrondi, la transparence et les reflets.
-Clear garde le fond net ; décoché, le mode givré demande le flou natif
-de Hyprland. Ce dernier dépend de la prise en charge des règles de couche.
+Le curseur Netteté dose le voile. Sous 55, il demande aussi le flou natif
+de Hyprland, si les règles de couche sont prises en charge.
 Les réglages sont conservés dans le fichier dock-reglages.json sous
 ${XDG_STATE_HOME:-~/.local/state}/arch-apple-glass. Réinitialiser remet
 les valeurs de la V9. Les fichiers de ~/.config restent intacts.
@@ -47,8 +47,8 @@ Super+Espace utilise le même lanceur que le dock si la liaison peut être
 sauvegardée. L’essai restaure l’ancienne liaison à l’arrêt. Pour ne pas la
 modifier : bash essayer.sh --sans-raccourci
 
-V9.3 : le panneau s’ancre sous la barre du haut en layer-shell Wayland.
-La transparence, les reflets, l’arrondi et le mode Clear/givré suivent
+V9.4 : le panneau s’ancre sous la barre du haut en layer-shell Wayland.
+La transparence, les reflets, l’arrondi et le netteté du fond suivent
 le même réglage sur le dock, la barre du haut et le panneau. Le panneau
 et la barre gardent un peu de teinte pour que les textes restent lisibles.
 L’espacement ajuste les icônes du dock et les éléments de la barre.

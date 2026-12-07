@@ -137,7 +137,6 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     stopped_old = False
     former_look = None
     dock_rule = False
-    panel_lock = None
     initial_bind = None
     quitting = False
     def interrupt(_sig, _frame):
@@ -165,7 +164,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     adapt=adapt and bool(shutil.which("grim"))
     if not adapt:
         print("Contraste fixe (grim absent ou sondage désactivé).",flush=True)
-    with tempfile.TemporaryDirectory(prefix="v9.3-",dir=state) as work, (state / "essai.log").open("a") as log:
+    with tempfile.TemporaryDirectory(prefix="v9.4-",dir=state) as work, (state / "essai.log").open("a") as log:
         flags["stdout"] = log
         try:
             tmp=Path(work)
@@ -173,7 +172,6 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             reglages.write(settings_path,prefs)
             mtime=settings_path.stat().st_mtime_ns
             env["APPLE_GLASS_SESSION"]=str(settings_path)
-            panel_lock=(tmp/"reglages.lock").open("a")
             dock_css=tmp/"dock.css"
             dock_css.write_text(fallback_css)
             top_css=tmp/"haut.css"
@@ -183,7 +181,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             cfg_path=tmp/"dock.json"
             cfg_path.write_text(json.dumps(cfg))
             try:
-                fenetres.dock_effect(clear=prefs["clear"])
+                fenetres.dock_effect(clear=matiere.clear(prefs))
                 dock_rule = True
             except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                 print(f"Effet natif du dock indisponible : {exc}", flush=True)
@@ -242,9 +240,9 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     mtime=updated
                     new=reglages.read(settings_path,prefs)
                     if new!=prefs:
-                        if dock_rule and new["clear"]!=prefs["clear"]:
+                        if dock_rule and matiere.clear(new)!=matiere.clear(prefs):
                             try:
-                                fenetres.dock_effect(clear=new["clear"])
+                                fenetres.dock_effect(clear=matiere.clear(new))
                             except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                                 print(f"Mode de verre natif non modifié : {exc}",flush=True)
                         prefs=new
@@ -257,14 +255,13 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                         material=render(overlay)
                         last_css=material+animation
                         dock_css.write_text(last_css)
-                panel_open=reglages.active(panel_lock)
                 try:
                     if now - last_monitors > 2:
                         monitors = ipc(endpoint, "monitors")
                         last_monitors = now
                     cursor = ipc(endpoint, "cursorpos")
                     dock_monitors = [m for m in monitors if m.get("name")==output]
-                    want = bool(dock_monitors) and (panel_open or dock_wanted(dock_monitors, cursor, shown))
+                    want = dock_wanted(dock_monitors, cursor, shown)
                     if want and (not shown or now - last_full > .35):
                         win = ipc(endpoint, "activewindow")
                         full = true_fullscreen(win)
@@ -329,8 +326,6 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     raccourci.restore(initial_bind)
                 except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
                     print(f"Vérifie Super+Espace ; hyprctl reload si nécessaire : {exc}",file=sys.stderr)
-            if panel_lock:
-                panel_lock.close()
             for p in reversed(children):
                 stop_child(p)
             if dock_rule:

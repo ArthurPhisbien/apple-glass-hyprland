@@ -47,12 +47,4 @@ window#glass-settings, window#glass-settings.background {
 }
 #glass-card button:hover { background-color: rgba(255,255,255,.20); }
 #glass-card button#glass-close { padding: 0; min-height: 23px; min-width: 23px; font-size: 16px; }
-#glass-card checkbutton check {
-  border-radius: 6px; border: 1px solid rgba(255,255,255,.36);
-  color: #23242b; background-image: none; background-color: rgba(19,20,27,.56);
-}
-#glass-card checkbutton check:checked {
-  -gtk-icon-source: none;
-  box-shadow: inset 0 0 0 2px rgba(27,28,35,.70);
-  background-color: rgba(249,250,255,.94);
-}
+#glass-card label { text-shadow: 0 1px 3px rgba(0,0,0,.62); }

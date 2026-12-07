@@ -8,8 +8,8 @@ import tempfile
 import matiere
 
 RANGES={"espacement": (0,10,2), "arrondi": (0,34,26),
-        "transparence": (0,100,100), "reflets": (0,100,65)}
-DEFAULTS={k:v[2] for k,v in RANGES.items()} | {"clear": True}
+        "transparence": (0,100,100), "reflets": (0,100,65), "nettete": (0,100,100)}
+DEFAULTS={k:v[2] for k,v in RANGES.items()}
 
 def read(path, default=None):
     if default is None: default=DEFAULTS
@@ -20,7 +20,8 @@ def read(path, default=None):
         return dict(default)
     result={k:max(lo,min(hi,data[k])) if type(data.get(k)) is int else default[k]
             for k,(lo,hi,_) in RANGES.items()}
-    result["clear"]=data["clear"] if type(data.get("clear")) is bool else default["clear"]
+    if "nettete" not in data and type(data.get("clear")) is bool:
+        result["nettete"]=100 if data["clear"] else 0
     return result
 
 def write(path, data):
@@ -41,14 +42,6 @@ window#waybar.apple-dock-auto .modules-center {{ border-radius: {p['arrondi']}px
 .apple-dock-auto #custom-browser, .apple-dock-auto #custom-terminal,
 .apple-dock-auto #custom-apps {{ margin-left: {p['espacement']}px; margin-right: {p['espacement']}px; }}
 """
-
-def active(lock):
-    try:
-        fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        return True
-    fcntl.flock(lock,fcntl.LOCK_UN)
-    return False
 
 def panel(session):
     gtk=C.CDLL("libgtk-3.so.0")
@@ -113,18 +106,19 @@ def panel(session):
         return widget
     header=box_new(0,8)
     pack(box,header,0,0,0)
-    set_name(label(header,"Personnaliser le dock"),b"glass-title")
+    set_name(label(header,"Personnaliser le verre"),b"glass-title")
     close=mkbutton("×".encode())
     set_name(close,b"glass-close")
     fn(gtk,"gtk_widget_set_tooltip_text",(P,S))(close,"Fermer les réglages".encode())
     end(header,close,0,0,0)
-    set_name(label(box,"Le dock reste visible pendant les réglages."),b"glass-subtitle")
+    set_name(label(box,"Réglages du dock, de la barre et de ce panneau."),b"glass-subtitle")
     scale=fn(gtk,"gtk_scale_new_with_range",(I,D,D,D),P)
     setval=fn(gtk,"gtk_range_set_value",(P,D))
     getval=fn(gtk,"gtk_range_get_value",(P,),D)
     controls={}
     names={"espacement":"Espacement des icônes","arrondi":"Arrondi des coins",
-           "transparence":"Transparence du verre","reflets":"Intensité des reflets"}
+           "transparence":"Transparence du verre","reflets":"Intensité des reflets",
+           "nettete":"Netteté du fond · givré → Clear"}
     values=read(session)
     for k,caption in names.items():
         group=box_new(1,0); pack(box,group,0,0,0)
@@ -132,10 +126,6 @@ def panel(session):
         lo,hi,_=RANGES[k]
         controls[k]=scale(0,lo,hi,1)
         setval(controls[k],values[k]); pack(group,controls[k],0,0,0)
-    clear=fn(gtk,"gtk_check_button_new_with_label",(S,),P)(b"Clear : garder le fond net")
-    setclear=fn(gtk,"gtk_toggle_button_set_active",(P,I))
-    getclear=fn(gtk,"gtk_toggle_button_get_active",(P,),I)
-    setclear(clear,int(values["clear"])); pack(box,clear,0,0,0)
     footer=box_new(0,8)
     pack(box,footer,0,0,0)
     status=label(footer,"Enregistré automatiquement")
@@ -150,7 +140,6 @@ def panel(session):
         ptr=callback(cb); callbacks.append(ptr); connect(widget,event.encode(),ptr,None,None,0)
     def save(*_):
         new={k:round(getval(w)) for k,w in controls.items()}
-        new["clear"]=bool(getclear(clear))
         paint(new)
         try:
             write(session,new)
@@ -159,10 +148,8 @@ def panel(session):
             settext(status,"Impossible d’enregistrer le réglage".encode())
     def reset(*_):
         for k,w in controls.items(): setval(w,DEFAULTS[k])
-        setclear(clear,1)
         save()
     for w in controls.values(): on(w,"value-changed",save)
-    on(clear,"toggled",save)
     on(btn,"clicked",reset)
     quitmain=fn(gtk,"gtk_main_quit")
     on(win,"destroy",lambda *_:quitmain())
