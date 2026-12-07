@@ -70,8 +70,8 @@ def panel(session):
     if visual:
         fn(gtk,"gtk_widget_set_visual",(P,P))(win,visual)
     fn(gtk,"gtk_window_set_decorated",(P,I))(win,0)
-    name=fn(gtk,"gtk_widget_set_name",(P,S))
-    name(win,b"glass-settings")
+    set_name=fn(gtk,"gtk_widget_set_name",(P,S))
+    set_name(win,b"glass-settings")
     provider=fn(gtk,"gtk_css_provider_new",(),P)()
     css_file=Path(__file__).with_name("reglages.css")
     loaded=fn(gtk,"gtk_css_provider_load_from_path",(P,S,P),I)(provider,os.fsencode(css_file),None)
@@ -80,7 +80,7 @@ def panel(session):
     fn(g,"g_object_unref",(P,))(provider)
     box_new=fn(gtk,"gtk_box_new",(I,I),P)
     box=box_new(1,8)
-    name(box,b"glass-card")
+    set_name(box,b"glass-card")
     fn(gtk,"gtk_container_set_border_width",(P,C.c_uint))(win,10)
     fn(gtk,"gtk_container_add",(P,P))(win,box)
     pack=fn(gtk,"gtk_box_pack_start",(P,P,I,I,C.c_uint))
@@ -93,12 +93,12 @@ def panel(session):
         return widget
     header=box_new(0,8)
     pack(box,header,0,0,0)
-    name(label(header,"Personnaliser le dock"),b"glass-title")
+    set_name(label(header,"Personnaliser le dock"),b"glass-title")
     close=mkbutton("×".encode())
-    name(close,b"glass-close")
+    set_name(close,b"glass-close")
     fn(gtk,"gtk_widget_set_tooltip_text",(P,S))(close,"Fermer les réglages".encode())
     end(header,close,0,0,0)
-    name(label(box,"Le dock reste visible pendant les réglages."),b"glass-subtitle")
+    set_name(label(box,"Le dock reste visible pendant les réglages."),b"glass-subtitle")
     scale=fn(gtk,"gtk_scale_new_with_range",(I,D,D,D),P)
     setval=fn(gtk,"gtk_range_set_value",(P,D))
     getval=fn(gtk,"gtk_range_get_value",(P,),D)
@@ -106,9 +106,9 @@ def panel(session):
     names={"espacement":"Espacement des icônes","arrondi":"Arrondi des coins",
            "transparence":"Transparence du verre","reflets":"Intensité des reflets"}
     values=read(session)
-    for k,name in names.items():
+    for k,caption in names.items():
         group=box_new(1,0); pack(box,group,0,0,0)
-        label(group,name)
+        label(group,caption)
         lo,hi,_=RANGES[k]
         controls[k]=scale(0,lo,hi,1)
         setval(controls[k],values[k]); pack(group,controls[k],0,0,0)
@@ -119,7 +119,7 @@ def panel(session):
     footer=box_new(0,8)
     pack(box,footer,0,0,0)
     status=label(footer,"Enregistré automatiquement")
-    name(status,b"glass-status")
+    set_name(status,b"glass-status")
     btn=mkbutton("Réinitialiser".encode())
     end(footer,btn,0,0,0)
     settext=fn(gtk,"gtk_label_set_text",(P,S))
