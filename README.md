@@ -18,7 +18,7 @@ projet, depuis un terminal de ta session Hyprland :
 
 ```bash
 bash installer.sh
-bash "${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland/9.7/essayer.sh"
+bash "${XDG_DATA_HOME:-$HOME/.local/share}/apple-glass-hyprland/9.8/essayer.sh"
 ```
 
 Tu peux aussi lancer directement `bash essayer.sh` sans installation. L’installateur
@@ -35,3 +35,23 @@ restaure la session. Si tu veux garder ton raccourci tel quel, lance avec
 laisser en place plutôt que de risquer de perdre la commande d’origine.
 
 Voir [LIS-MOI.txt](LIS-MOI.txt) et `bash essayer.sh --help` pour les détails.
+
+## Réfraction dynamique expérimentale
+
+La V9.8 propose un backend GPU optionnel avec [HyprGlass](https://github.com/hyprnux/hyprglass).
+Utilise uniquement un module HyprGlass compilé pour la version et le build exacts de ta
+session (`hyprctl version`). Consulte les versions compatibles en amont et garde le
+module déchargé avant cet essai.
+
+```bash
+bash essayer.sh --hyprglass /chemin/vers/hyprglass.so
+```
+
+Le script ne télécharge et n’installe pas le plugin ; il charge uniquement le
+module fourni et tente de le décharger à la sortie. Il ne modifie pas une
+configuration HyprGlass déjà chargée. Si les couches ou la compatibilité ne
+sont pas confirmées, l’essai GPU s’arrête. Sans l’option, le rendu V9.7 reste
+disponible. Lorsque le GPU est actif, le dock, la barre et le panneau suivent
+le fond en direct (60 mises à jour/s maximum quand le fond change), sans
+capture grim ni traitement d’image côté Python. Le curseur Netteté agit alors
+sur le rayon du flou natif du plugin ; Reflets et réfraction dose la lentille.

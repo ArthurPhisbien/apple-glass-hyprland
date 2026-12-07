@@ -9,8 +9,21 @@ FLOORS={"dock":.24, "top":.41, "panel":.48}
 def clear(prefs):
     return prefs["nettete"] >= 55
 
-def css(prefs, surface, sample=None, lens=None):
+def css(prefs, surface, sample=None, lens=None, *, live=False):
     target={"dock":DOCK,"top":TOP,"panel":PANEL}[surface]
+    if live:
+        radius=min(16,prefs["arrondi"]) if surface=="top" else prefs["arrondi"]
+        floor={"dock":.11,"top":.12,"panel":.23}[surface]
+        alpha=floor+(.85-floor)*(1-prefs["transparence"]/100)
+        # Keep a thin neutral base solely for legibility + the alpha mask.
+        # All optical effects are drawn by HyprGlass behind the GTK pixels.
+        return f"""
+{target} {{
+  background-image: none; background-color: rgba(15,16,20,{alpha:.3f});
+  border-radius: {radius}px; border-color: rgba(255,255,255,.13);
+  box-shadow: none;
+}}
+"""
     width, regions=sample if surface=="dock" and sample else (None,None)
     # The veil strength is progressive; Hyprland blur is an on/off layer
     # rule. Never change the compositor’s global blur radius for this.

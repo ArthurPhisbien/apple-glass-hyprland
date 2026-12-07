@@ -96,7 +96,8 @@ def panel(session):
     load_css=fn(gtk,"gtk_css_provider_load_from_data",(P,S,C.c_ssize_t,P),I)
     frame=None
     mem=None
-    capture=layer_mapped and os.environ.get("APPLE_GLASS_LENS")=="1"
+    gpu=layer_mapped and os.environ.get("APPLE_GLASS_GPU")=="1"
+    capture=layer_mapped and not gpu and os.environ.get("APPLE_GLASS_LENS")=="1"
     if capture:
         try: mem=lentille.MemoryLens()
         except (OSError,AttributeError): capture=False
@@ -108,7 +109,7 @@ def panel(session):
         if frame and mem and matiere.clear(p) and p["reflets"]:
             try: lens=mem.put(*frame,(p["reflets"]/100)*(.66+.34*p["nettete"]/100),panel=True)
             except OSError as exc: print(f"Lentille du panneau non chargée : {exc}",flush=True)
-        return load_style(skin+matiere.css(p,"panel",lens=lens))
+        return load_style(skin+matiere.css(p,"panel",lens=lens,live=gpu))
     initial=read(session)
     if capture:
         # Map a completely clear surface first so Hyprland can report its

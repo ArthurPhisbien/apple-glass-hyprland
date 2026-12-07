@@ -19,6 +19,7 @@ import mouvement
 import reglages
 import matiere
 import lentille
+import verre_gpu
 import raccourci
 
 ROOT = Path(__file__).resolve().parent
@@ -102,6 +103,7 @@ def run():
     cli.add_argument("--sans-raccourci",action="store_true",help="Laisser Super+Espace intact")
     cli.add_argument("--avec-marges",action="store_true",help="Garder le retrait habituel des fenêtres et de la barre")
     cli.add_argument("--sans-refraction",action="store_true",help="Garder le contraste adaptatif et couper la lentille")
+    cli.add_argument("--hyprglass",metavar="MODULE.so",help="Essai GPU sans capture, avec un module HyprGlass déjà obtenu et compatible")
     settings=cli.parse_args()
     if settings.animation_ms and not 160 <= settings.animation_ms <= 1000:
         cli.error("--animation-ms doit valoir 0 ou être compris entre 160 et 1000")
@@ -126,9 +128,18 @@ def run():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit("Un essai tourne déjà. Ctrl+C dans son terminal pour revenir.")
-        preview(endpoint, monitors, display, not settings.sans_sondage, settings.verre, settings.animation_ms, not settings.sans_raccourci, not settings.avec_marges, not settings.sans_refraction)
+        args=(endpoint,monitors,display,not settings.sans_sondage,settings.verre,
+              settings.animation_ms,not settings.sans_raccourci,not settings.avec_marges,
+              not settings.sans_refraction)
+        if settings.hyprglass:
+            if settings.sans_refraction:
+                cli.error("--hyprglass et --sans-refraction sont incompatibles")
+            with verre_gpu.session(settings.hyprglass) as native:
+                preview(*args,live=native)
+        else:
+            preview(*args)
 
-def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True, refraction=True):
+def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True, refraction=True, live=None):
     old = original_waybar(display)
     if len(old) > 1:
         raise SystemExit("Plusieurs Waybar tournent dans cette session. Rien n’a été changé.")
@@ -160,6 +171,9 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     prefs = reglages.read(prefs_file)
     if level is not None:
         prefs["transparence"] = 100-level
+    if live:
+        live.tune(prefs)
+        live.check()
     lens_buffer=None
     def render(sample):
         lens=None
@@ -170,14 +184,16 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                 lens=lens_buffer.put(width,height,pixels,strength)
             except OSError as exc:
                 print(f"Lentille indisponible : {exc}",flush=True)
-        return base_css + reglages.style(prefs) + matiere.css(prefs,"dock",sample[:2] if sample else None,lens)
+        return base_css + reglages.style(prefs) + matiere.css(prefs,"dock",sample[:2] if sample else None,lens,live=bool(live))
     def render_top():
-        return top_base + matiere.css(prefs,"top") + matiere.top_spacing(prefs)
+        return top_base + matiere.css(prefs,"top",live=bool(live)) + matiere.top_spacing(prefs)
     fallback_css = render(None)
-    adapt=adapt and bool(shutil.which("grim"))
-    if not adapt:
+    adapt=not live and adapt and bool(shutil.which("grim"))
+    if live:
+        print("Réfraction GPU HyprGlass active ; aucune capture grim.",flush=True)
+    elif not adapt:
         print("Contraste fixe (grim absent ou sondage désactivé).",flush=True)
-    with tempfile.TemporaryDirectory(prefix="v9.7-",dir=state) as work, (state / "essai.log").open("a") as log:
+    with tempfile.TemporaryDirectory(prefix="v9.8-",dir=state) as work, (state / "essai.log").open("a") as log:
         flags["stdout"] = log
         try:
             tmp=Path(work)
@@ -186,6 +202,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             mtime=settings_path.stat().st_mtime_ns
             env["APPLE_GLASS_SESSION"]=str(settings_path)
             env["APPLE_GLASS_LENS"]="1" if adapt and refraction else "0"
+            env["APPLE_GLASS_GPU"]="1" if live else "0"
             dock_css=tmp/"dock.css"
             dock_css.write_text(fallback_css)
             top_css=tmp/"haut.css"
@@ -195,7 +212,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             cfg_path=tmp/"dock.json"
             cfg_path.write_text(json.dumps(cfg))
             try:
-                fenetres.dock_effect(clear=matiere.clear(prefs))
+                fenetres.dock_effect(clear=bool(live) or matiere.clear(prefs))
                 dock_rule = True
             except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                 print(f"Effet natif du dock indisponible : {exc}", flush=True)
@@ -218,6 +235,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                 return
             if any(p.poll() is not None for p in children):
                 raise RuntimeError(f"Waybar n’a pas chargé le thème. Voir {state / 'essai.log'}")
+            if live: live.check()
             if old:
                 pid, argv, cwd = old[0]
                 # Reconfirm the exact same instance immediately before stopping it.
@@ -272,11 +290,12 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     mtime=updated
                     new=reglages.read(settings_path,prefs)
                     if new!=prefs:
-                        if dock_rule and matiere.clear(new)!=matiere.clear(prefs):
+                        if dock_rule and not live and matiere.clear(new)!=matiere.clear(prefs):
                             try:
                                 fenetres.dock_effect(clear=matiere.clear(new))
                             except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
                                 print(f"Mode de verre natif non modifié : {exc}",flush=True)
+                        if live: live.tune(new)
                         prefs=new
                         try:
                             reglages.write(prefs_file,prefs)
@@ -387,6 +406,6 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
 if __name__ == "__main__":
     try:
         run()
-    except (OSError, RuntimeError, ValueError) as exc:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Essai interrompu : {exc}", file=sys.stderr)
         sys.exit(1)
