@@ -6,6 +6,11 @@ import json
 import os
 import tempfile
 import matiere
+import lentille
+import fond_panneau
+import queue
+import threading
+import time
 
 RANGES={"espacement": (0,10,2), "arrondi": (0,34,26),
         "transparence": (0,100,100), "reflets": (0,100,65), "nettete": (0,100,100)}
@@ -66,6 +71,7 @@ def panel(session):
     fn(gtk,"gtk_window_set_decorated",(P,I))(win,0)
     # Layer-shell reads Wayland directly: no normal window frame, shadow,
     # tiling or window animation can appear behind the settings panel.
+    layer_mapped=False
     try:
         layer=C.CDLL("libgtk-layer-shell.so.0")
         if not fn(layer,"gtk_layer_is_supported",(),I)():
@@ -80,6 +86,7 @@ def panel(session):
             anchor(win,edge,1)
             margin(win,edge,pixels)
         fn(layer,"gtk_layer_set_keyboard_mode",(P,I))(win,2)  # ON_DEMAND
+        layer_mapped=True
     except (OSError,AttributeError) as exc:
         print(f"Réglages : mode fenêtre de secours ({exc})",flush=True)
     set_name=fn(gtk,"gtk_widget_set_name",(P,S))
@@ -87,10 +94,37 @@ def panel(session):
     provider=fn(gtk,"gtk_css_provider_new",(),P)()
     skin=Path(__file__).with_name("reglages.css").read_text()
     load_css=fn(gtk,"gtk_css_provider_load_from_data",(P,S,C.c_ssize_t,P),I)
-    def paint(p):
-        css=(skin+matiere.css(p,"panel")).encode()
+    frame=None
+    mem=None
+    capture=layer_mapped and os.environ.get("APPLE_GLASS_LENS")=="1"
+    if capture:
+        try: mem=lentille.MemoryLens()
+        except (OSError,AttributeError): capture=False
+    def load_style(css):
+        css=css.encode()
         return bool(load_css(provider,css,len(css),None))
-    if paint(read(session)):
+    def paint(p):
+        lens=None
+        if frame and mem and matiere.clear(p) and p["reflets"]:
+            try: lens=mem.put(*frame,(p["reflets"]/100)*(.66+.34*p["nettete"]/100),panel=True)
+            except OSError as exc: print(f"Lentille du panneau non chargée : {exc}",flush=True)
+        return load_style(skin+matiere.css(p,"panel",lens=lens))
+    initial=read(session)
+    if capture:
+        # Map a completely clear surface first so Hyprland can report its
+        # exact position, and grim never takes a picture of the glass itself.
+        loaded=load_style(skin+"""
+window#glass-settings, window#glass-settings.background {
+  background: none; border-color: transparent; box-shadow: none;
+}
+#glass-card {opacity:0;}
+""")
+        if not loaded:
+            capture=False
+            loaded=paint(initial)
+    else:
+        loaded=paint(initial)
+    if loaded:
         fn(gtk,"gtk_style_context_add_provider_for_screen",(P,P,C.c_uint))(screen,provider,800)
     box_new=fn(gtk,"gtk_box_new",(I,I),P)
     box=box_new(1,8)
@@ -117,7 +151,7 @@ def panel(session):
     getval=fn(gtk,"gtk_range_get_value",(P,),D)
     controls={}
     names={"espacement":"Espacement des icônes","arrondi":"Arrondi des coins",
-           "transparence":"Transparence du verre","reflets":"Reflets et lentille du dock",
+           "transparence":"Transparence du verre","reflets":"Reflets et réfraction",
            "nettete":"Netteté du fond · givré → Clear"}
     values=read(session)
     for k,caption in names.items():
@@ -138,9 +172,24 @@ def panel(session):
     callbacks=[]
     def on(widget,event,cb):
         ptr=callback(cb); callbacks.append(ptr); connect(widget,event.encode(),ptr,None,None,0)
+    timer=C.CFUNCTYPE(I,P)
+    glib=C.CDLL("libglib-2.0.so.0")
+    schedule=fn(glib,"g_timeout_add",(C.c_uint,timer,P),C.c_uint)
+    redraw_queued=False
+    latest=initial
+    @timer
+    def redraw(_):
+        nonlocal redraw_queued
+        redraw_queued=False
+        paint(latest)
+        return 0
     def save(*_):
+        nonlocal redraw_queued, latest
         new={k:round(getval(w)) for k,w in controls.items()}
-        paint(new)
+        latest=new
+        if not redraw_queued:
+            redraw_queued=True
+            schedule(48,redraw,None)
         try:
             write(session,new)
             settext(status,"Enregistré automatiquement".encode())
@@ -166,18 +215,39 @@ def panel(session):
         return 0
     on_event=C.cast(on_key,callback)
     connect(win,b"key-press-event",on_event,None,None,0)
-    timer=C.CFUNCTYPE(I,P)
     @timer
     def session_alive(_):
         if not session.is_file():
             quitmain()
             return 0
         return 1
-    glib=C.CDLL("libglib-2.0.so.0")
-    fn(glib,"g_timeout_add",(C.c_uint,timer,P),C.c_uint)(500,session_alive,None)
+    schedule(500,session_alive,None)
     fn(gtk,"gtk_widget_show_all",(P,))(win)
-    fn(gtk,"gtk_main")()
-    fn(g,"g_object_unref",(P,))(provider)
+    if capture:
+        result=queue.SimpleQueue()
+        def run_capture():
+            try: result.put(fond_panneau.grab())
+            except Exception:
+                result.put(None)
+        threading.Thread(target=run_capture,daemon=True).start()
+        deadline=time.monotonic()+.48
+        @timer
+        def display_capture(_):
+            nonlocal frame
+            try: frame=result.get_nowait()
+            except queue.Empty:
+                if time.monotonic()<deadline: return 1
+            if frame is None:
+                print("Lentille du panneau : capture locale indisponible.",flush=True)
+            paint(read(session))
+            return 0
+        schedule(17,display_capture,None)
+    try:
+        fn(gtk,"gtk_main")()
+    finally:
+        if mem: mem.close()
+        fn(g,"g_object_unref",(P,))(provider)
+
 
 if __name__=="__main__":
     session=Path(os.environ["APPLE_GLASS_SESSION"])

@@ -5,7 +5,7 @@ import subprocess
 
 SPACE=b" \t\r\n\v\f"
 
-def ppm(data):
+def ppm(data,*,max_height=192):
     pos=0
     tokens=[]
     while len(tokens)<4:
@@ -22,7 +22,7 @@ def ppm(data):
     if tokens[0]!=b"P6" or tokens[3]!=b"255": raise ValueError("Unsupported PPM format")
     w,h=map(int,tokens[1:3])
     pos+=2 if data[pos:pos+2]==b"\r\n" else 1
-    if not (32<=w<=16384 and 4<=h<=192 and len(data)-pos==3*w*h):
+    if not (32<=w<=16384 and 4<=h<=max_height and len(data)-pos==3*w*h):
         raise ValueError("Unexpected capture dimensions")
     return w,h,memoryview(data)[pos:]
 
@@ -69,15 +69,20 @@ def css(level, width=None, regions=None, reflets=65, *,
                              for pct, alpha in regions)
         tint = f"linear-gradient(90deg,{stops_css})"
     ratio=reflets/65
+    is_panel="#glass-settings" in target
     reflections=tuple(re.sub(r"rgba\(([^,]+,[^,]+,[^,]+),([.\d]+)\)",
                          lambda x: f"rgba({x[1]},{min(1.,float(x[2])*ratio):.3f})", layer)
-                      for layer in (LENS_RIM if target=="window#waybar.apple-dock-auto .modules-center" else RIM))
+                      for layer in (LENS_RIM if is_panel or target=="window#waybar.apple-dock-auto .modules-center" else RIM))
     layers=[*reflections,tint]
     sizes=["100% 100%"]*3+[f"{width}px 100%" if regions is not None else "100% 100%"]
     if lens:
         image_width,uri=lens
-        layers.append(f'url("{uri}")')
-        sizes.append(f"{image_width}px 100%")
+        if is_panel:
+            layers.insert(3,f'url("{uri}")')
+            sizes.insert(3,"100% 100%")
+        else:
+            layers.append(f'url("{uri}")')
+            sizes.append(f"{image_width}px 100%")
     images=",\n    ".join(layers)
     position=", ".join(["center center"]*len(layers))
     repeat=", ".join(["no-repeat"]*len(layers))

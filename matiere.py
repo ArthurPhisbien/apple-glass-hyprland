@@ -22,7 +22,7 @@ def css(prefs, surface, sample=None, lens=None):
                            target=target,floor=floor,lens=lens)
     radius=min(16,prefs["arrondi"]) if surface=="top" else prefs["arrondi"]
     light=prefs["reflets"]/100
-    if surface=="dock": light*=.66
+    if surface in ("dock","panel"): light*=.56
     lines=[f"border-radius: {radius}px;",
            f"border-color: rgba(255,255,255,{.18+.31*light:.3f});",
            f"box-shadow: inset 0 1px rgba(255,255,255,{.75*light:.3f}), "

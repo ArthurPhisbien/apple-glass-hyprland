@@ -62,8 +62,8 @@ class MemoryLens:
             self.close()
             raise
 
-    def put(self, width, height, pixels, strength):
-        n,image=refract(width,height,pixels,strength)
+    def put(self, width, height, pixels, strength, *, panel=False):
+        n,image=(refract_panel if panel else refract)(width,height,pixels,strength)
         fd=self.fds[self.index]
         self.index=(self.index+1)%len(self.fds)
         pos=0
@@ -77,3 +77,35 @@ class MemoryLens:
     def close(self):
         for fd in self.fds: os.close(fd)
         self.fds.clear()
+
+def refract_panel(w,h,pixels,strength):
+    """Distort the four edges of the original panel region, not its center."""
+    rim=23
+    stride=4*w+1
+    seq=bytearray(stride*h)
+    for y in range(h):
+        vertical=min(y,h-1-y)
+        use_full=vertical<rim
+        ranges=(range(w),) if use_full else (range(rim),range(w-rim,w))
+        for band in ranges:
+            for x in band:
+                horizontal=min(x,w-1-x)
+                d=min(horizontal,vertical)
+                t=d/rim
+                weight=(1-t)**1.25
+                tangent=math.sin(math.pi*t)
+                if horizontal<vertical:
+                    sign=1 if x<w/2 else -1
+                    xx=x+round(sign*15*strength*weight)
+                    yy=y+round(sign*11*strength*tangent)
+                else:
+                    sign=1 if y<h/2 else -1
+                    xx=x+round(sign*11*strength*tangent)
+                    yy=y+round(sign*15*strength*weight)
+                xx=max(0,min(w-1,xx))
+                yy=max(0,min(h-1,yy))
+                at=3*(yy*w+xx)
+                to=y*stride+1+4*x
+                seq[to:to+3]=pixels[at:at+3]
+                seq[to+3]=round(255*min(.92,1.58*strength)*(1-t**1.5)*min(1.,.58+d*.22))
+    return w,png(w,h,seq)

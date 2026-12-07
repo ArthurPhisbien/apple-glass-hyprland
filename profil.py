@@ -177,7 +177,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     adapt=adapt and bool(shutil.which("grim"))
     if not adapt:
         print("Contraste fixe (grim absent ou sondage désactivé).",flush=True)
-    with tempfile.TemporaryDirectory(prefix="v9.6-",dir=state) as work, (state / "essai.log").open("a") as log:
+    with tempfile.TemporaryDirectory(prefix="v9.7-",dir=state) as work, (state / "essai.log").open("a") as log:
         flags["stdout"] = log
         try:
             tmp=Path(work)
@@ -185,6 +185,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
             reglages.write(settings_path,prefs)
             mtime=settings_path.stat().st_mtime_ns
             env["APPLE_GLASS_SESSION"]=str(settings_path)
+            env["APPLE_GLASS_LENS"]="1" if adapt and refraction else "0"
             dock_css=tmp/"dock.css"
             dock_css.write_text(fallback_css)
             top_css=tmp/"haut.css"
