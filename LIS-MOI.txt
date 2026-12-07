@@ -1,4 +1,4 @@
-CACHYOS / HYPRLAND — Apple Glass V9.1
+CACHYOS / HYPRLAND — Apple Glass V9.2
 
 Arrête l’essai précédent avec Ctrl+C dans son terminal.
 Extrais le ZIP. Dans Arch-Apple-Glass-V8, lance : bash essayer.sh

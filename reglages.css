@@ -1,0 +1,60 @@
+/* Same neutral glass, bright rim and pill shapes as the dock. */
+window#glass-settings, window#glass-settings.background {
+  background-color: transparent; background-image: none; box-shadow: none;
+  border: 0;
+}
+#glass-card {
+  color: #f7f7fa;
+  font-family: "Inter", "Noto Sans", sans-serif;
+  font-size: 13px;
+  padding: 17px 19px;
+  border: 1px solid rgba(255,255,255,.39);
+  border-radius: 23px;
+  background-color: transparent;
+  background-image:
+    radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.20),transparent 65%),
+    linear-gradient(180deg,rgba(35,36,46,.75),rgba(17,18,24,.87) 75%,rgba(30,31,37,.83));
+  box-shadow: inset 0 1px rgba(255,255,255,.52),
+              inset 0 -1px rgba(255,255,255,.18), 0 4px 10px rgba(0,0,0,.40);
+}
+#glass-card label { color: #f7f7fa; }
+#glass-card #glass-title { font-size: 17px; font-weight: 700; }
+#glass-card #glass-subtitle, #glass-card #glass-status { font-size: 11px; color: #e0e0e8; }
+#glass-card scale { padding: 2px 6px; }
+#glass-card scale value { font-size: 11px; color: #f6f6fa; }
+#glass-card scale trough {
+  border: 1px solid rgba(255,255,255,.23); border-radius: 9px;
+  min-height: 5px;
+  background-image: none; background-color: rgba(15,15,20,.43);
+}
+#glass-card scale trough highlight {
+  border: 0; border-radius: 8px; background-color: rgba(255,255,255,.56);
+  background-image: linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.04));
+}
+#glass-card scale slider {
+  border: 1px solid rgba(255,255,255,.72); border-radius: 100px;
+  min-height: 13px; min-width: 13px;
+  background-color: rgba(215,217,225,.93);
+  background-image: linear-gradient(180deg,#f9f9ff,#b9bbc4);
+  box-shadow: 0 1px 3px rgba(0,0,0,.48);
+}
+#glass-card scale slider:hover { background-image: linear-gradient(180deg,#fff,#e2e2eb); }
+#glass-card button {
+  color: #f7f7fa; border-radius: 100px;
+  border: 1px solid rgba(255,255,255,.28);
+  background-color: rgba(255,255,255,.085);
+  background-image: linear-gradient(180deg,rgba(255,255,255,.16),transparent);
+  box-shadow: inset 0 1px rgba(255,255,255,.16);
+  text-shadow: none; padding: 4px 10px;
+}
+#glass-card button:hover { background-color: rgba(255,255,255,.20); }
+#glass-card button#glass-close { padding: 0; min-height: 23px; min-width: 23px; font-size: 16px; }
+#glass-card checkbutton check {
+  border-radius: 6px; border: 1px solid rgba(255,255,255,.36);
+  color: #23242b; background-image: none; background-color: rgba(19,20,27,.56);
+}
+#glass-card checkbutton check:checked {
+  -gtk-icon-source: none;
+  box-shadow: inset 0 0 0 2px rgba(27,28,35,.70);
+  background-color: rgba(249,250,255,.94);
+}
