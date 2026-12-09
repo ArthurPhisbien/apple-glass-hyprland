@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="7" viewBox="0 0 196 7">
+ <title>Liseré de neige poudreuse</title>
+ <defs><linearGradient id="snow" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f9fcff" stop-opacity=".85"/><stop offset="1" stop-color="#bfd9f3" stop-opacity=".37"/></linearGradient></defs>
+ <g opacity=".008">
+ <path fill="url(#snow)" d="M0 0h196v3C188 3 182 3.2 176 3.1c-7 0-12 1.7-18 1.2-6-.6-11-.2-17 1.2-6 1.4-12-.2-17-.5-9-.5-13 .9-20 .5-7-.4-10-2.4-17-2.4-6-.1-11 1.8-16 1.8s-10-2.1-15-2.1c-6 0-11 1.2-18 1.5-6 .3-10-.6-17-.6S6 3 0 3Z"/>
+ <path fill="#fff" opacity=".52" d="M7 1c8-.5 17 1.2 27 1 4-.1 10-1 14-.8-3 1-9 2-15 2C21 3.4 15 1.7 7 1Zm83 .2c8 .1 11 1.1 16 1.2 5 .2 9-.7 16-.5-7 .5-11 1.8-17 1.3-7-.4-11-1.6-15-2Z"/>
+ </g>
+</svg>

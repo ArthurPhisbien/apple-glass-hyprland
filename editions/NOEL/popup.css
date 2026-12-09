@@ -1,0 +1,31 @@
+window#apple-quick.background, window#apple-quick {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: #f3f4fa;
+}
+#quick-card { padding: 14px; background: none; }
+#quick-card label { color:#f3f4fa; font-family:"Inter","Noto Sans",sans-serif; font-size:13px; }
+#quick-card #quick-title { font-size:17px;font-weight:700; }
+#quick-card #quick-status { color:#e4e6f0; font-size:12px; }
+#quick-card button { color:#f3f4fa; padding:6px 12px; border:1px solid rgba(255,255,255,.19); border-radius:12px;
+  background-color:rgba(255,255,255,.08); background-image:none; box-shadow:none; text-shadow:none; min-height:20px; }
+#quick-card button:hover, #quick-card button:focus { background-color:rgba(255,255,255,.19); }
+#quick-card #quick-close { padding: 0; min-width:28px; min-height:28px; border-radius:28px; }
+#quick-card scale trough { min-height:5px; background:#26272d; border-radius:8px; }
+#quick-card scale highlight { background:#d0d2df; border-radius:8px; }
+#quick-card scale slider { background:#f3f4fa; border:1px solid #fff; min-width:13px; min-height:13px; }
+
+#quick-list, #quick-list row, #quick-scroller { background: transparent; }
+#quick-list row { border-radius: 12px; padding: 1px; }
+#quick-list row:hover, #quick-list row:focus {
+  background: rgba(233,236,255,.13);
+}
+#quick-row { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.10); }
+#quick-row #quick-row-detail { font-size: 11px; color: #d7d9e6; }
+#quick-row #quick-row-sign { font-size: 14px; color: #f3f4fa; }
+#quick-scroller scrollbar trough { background: transparent; }
+#quick-scroller scrollbar slider {
+  min-width: 4px; background: rgba(231,233,246,.40); border: none; border-radius: 5px;
+}
+
+#quick-card label { text-shadow: 0 1px 3px rgba(0,0,0,.62); }

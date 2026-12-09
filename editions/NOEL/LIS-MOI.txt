@@ -1,0 +1,128 @@
+SUPER+L : ouvre le même verrouillage que le cadenas pendant l’essai.
+--sans-super-l garde ton raccourci initial. Ctrl+C le restaure.
+Si l’ancien raccourci est une fonction Lua, l’arrêt recharge la configuration
+Hyprland pour la rétablir. Aucune modification du fichier de raccourcis.
+
+APPLE GLASS NOEL · VERROUILLAGE INTÉGRÉ
+
+1. Arrête l’ancien essai avec Ctrl+C dans son terminal.
+2. Décompresse ce ZIP. Dans le nouveau dossier, lance bash lancer-lentille.sh.
+3. Clique sur le cadenas près de l'heure dans la Waybar du haut.
+   Pour tester sans Waybar : bash verrouiller.sh
+   La commande verrouille la session avec Hyprlock et ton mot de passe habituel.
+   Si Hyprlock est absent : sudo pacman -S hyprlock
+   Si la lentille GPU ne démarre pas, bash essayer.sh lance le bureau sans elle.
+   L’option --sans-noel met aussi le cadenas de la barre en mode Normal.
+
+AU RÉVEIL (facultatif, après avoir testé le déverrouillage)
+Lance bash installer.sh pour enregistrer cette édition à un emplacement stable.
+Dans ta configuration Hypridle existante, sauvegarde puis modifie seulement
+lock_cmd pour appeler le verrouillage de cette édition. Avec l'emplacement
+par défaut, la ligne est :
+    lock_cmd = bash "$HOME/.local/share/apple-glass-hyprland/NOEL-Optimise-Super-L/verrouiller.sh"
+Si XDG_DATA_HOME est défini, prends plutôt le chemin annoncé par installer.sh
+et vise verrouiller.sh dans ce dossier. Conserve before_sleep_cmd et les délais
+existants. Si lock_cmd avait d’autres actions, ne les supprime pas. Relance le
+Hypridle existant comme d'habitude, puis teste loginctl lock-session avant une
+veille réelle. Pour revenir en arrière, restaure l'ancien lock_cmd.
+L’installation n'écrit pas dans ~/.config et ne change ni veille ni PAM.
+Les décors du verrouillage sont statiques ; heure et date sont dynamiques.
+
+APRÈS DÉVERROUILLAGE : Ctrl+C arrête l'essai de bureau comme avant.
+
+APPLE GLASS NOËL : neige et fil lumineux, sans augmenter la hauteur de Waybar.
+--sans-neige garde le fil lumineux seul ; --sans-guirlande garde la neige seule ; --sans-noel coupe le décor.
+
+CACHYOS / HYPRLAND — Apple Glass V9.8
+
+Arrête l’essai précédent avec Ctrl+C dans son terminal.
+Ouvre un terminal dans le dossier décompressé.
+Touche le milieu du bord inférieur avec la souris pour afficher le dock.
+
+DOCK CLEAR
+Capsule de 68 px, icônes de 32 px et reflet sur les bords. Le flou du
+dock est désactivé sur les versions compatibles pour laisser le fond
+net. La lecture locale par grim, si disponible, assombrit les zones
+claires lors de chaque apparition. Ni image copiée sur disque ni envoi.
+Rendu inspiré de Clear, sans le moteur de réfraction d’Apple.
+Teinte par défaut : 0. Si tu veux plus fumé : bash essayer.sh --verre 50
+Sans lecture de l’écran : bash essayer.sh --sans-sondage
+
+ANIMATION ET CLICS
+Le dock monte avec une courbe de ressort amorti (440 ms au total), dépasse
+sa position de 8 px environ, puis se repose. La sortie ralentit en fondu.
+Si la souris revient avant la fin de la fermeture, le dock remonte sans
+se masquer. Les icônes des applis ouvertes grossissent au survol sans
+déplacer les voisines. Pour changer le rythme : bash essayer.sh --animation-ms 500
+Pour couper ces animations : bash essayer.sh --animation-ms 0
+Waybar doit pouvoir recharger le style à chaud ; les réglages
+d’accessibilité GTK peuvent désactiver les animations.
+Les raccourcis Fichiers, Chromium et Kitty réutilisent une fenêtre
+existante. Les clics répétés pendant le lancement sont ignorés (5 s).
+Le bouton Applications n’affiche qu’un menu Wofi à la fois. Les entrées
+de ce menu gardent leur fonctionnement habituel.
+
+RETOUR
+Pas d’espace réservé en bas, ni bande permanente, ni modification de
+~/.config. Ctrl+C restaure les barres et réglages précédents.
+Journal : ~/.local/state/arch-apple-glass/essai.log
+Après un arrêt brutal seulement : hyprctl reload, puis relance Waybar
+si nécessaire.
+
+RÉGLAGES V9
+Clique ⚙ à droite de la barre du haut. Le dock garde son déclenchement habituel pendant
+que tu règles l’espacement, l’arrondi, la transparence et les reflets.
+Le curseur Netteté dose le voile. Sous 55, il demande aussi le flou natif
+de Hyprland, si les règles de couche sont prises en charge.
+Les réglages sont conservés dans le fichier dock-reglages.json sous
+${XDG_STATE_HOME:-~/.local/state}/arch-apple-glass. Réinitialiser remet
+les valeurs de la V9. Les fichiers de ~/.config restent intacts.
+
+Super+Espace utilise le même lanceur que le dock si la liaison peut être
+sauvegardée. L’essai restaure l’ancienne liaison à l’arrêt. Pour ne pas la
+modifier : bash essayer.sh --sans-raccourci
+
+V9.8 : le panneau s’ancre sous la barre du haut en layer-shell Wayland.
+La transparence, les reflets, l’arrondi et le netteté du fond suivent
+le même réglage sur le dock, la barre du haut et le panneau. Le panneau
+et la barre gardent un peu de teinte pour que les textes restent lisibles.
+L’espacement ajuste les icônes du dock et les éléments de la barre.
+
+BORDS DES FENÊTRES
+La V9.8 supprime les marges externes des fenêtres en mosaïque et leur
+arrondi de compositeur. L’espacement entre deux fenêtres et l’arrondi
+des fenêtres flottantes restent. La Waybar du haut rejoint le premier
+rang des fenêtres sans bande de fond entre les deux. Ctrl+C restaure
+les marges d’origine. Pour préférer l’ancien agencement, utilise
+bash essayer.sh --avec-marges
+
+LENTILLE D’EAU
+Le dock ne lit plus de capture. Le fond réel suit le bureau, même si
+le dock reste ouvert. Sans plugin GPU, « Clear » correspond au verre
+transparent et « givré » au flou natif de Hyprland. Le panneau de
+personnalisation seul garde une lentille photo facultative via grim ;
+--sans-sondage ou --sans-refraction la désactive.
+
+V9.10 : icônes et panneau rapide Wi-Fi, Bluetooth, son et luminosité (si disponible) à droite de Waybar. Voir README.md.
+
+V9.11 : listes de Wi-Fi et d’appareils Bluetooth dans le panneau Apple Glass. Clic droit pour y accéder directement.
+
+NOËL Scintillant : fond animé derrière les icônes ; --sans-clignotement le rend fixe.
+
+NOËL Enneigée : dépôt décoratif et petit bonhomme sur le dock, givre sur les panneaux rapides.
+
+NOËL Poudreuse : bonhomme au-dessus du dock, neige en fondu continu.
+
+LENTILLE EN DIRECT : bash lancer-lentille.sh (Hyprland 0.57.2, 11cbc6c).
+
+NOËL Optimisée : dessin groupé, animation en pause en plein écran, lentille conservée.
+
+
+Fenêtres rapides
+Les panneaux Apple Glass de la Waybar (Wi-Fi, réseaux, Bluetooth, appareils, son
+et luminosité) suivent les réglages du verre en direct : arrondi, transparence,
+reflets, netteté et espacement. Les outils système externes gardent leur apparence.
+Dans l’édition Noël, ouvre ⚙ puis coche ou décoche « Afficher la neige ».
+Le choix est conservé. La neige tombe ou disparaît avec ses dépôts et le bonhomme
+du dock, sans modifier la guirlande ni l’illustration de l’écran verrouillé.
+Avec `--sans-neige` ou `--sans-noel`, le bouton est masqué pour cet essai.

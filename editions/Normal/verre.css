@@ -1,0 +1,72 @@
+* { font-family: "Inter", "Noto Sans", sans-serif; font-size: 13px; font-weight: 500; border: 0; min-height: 0; }
+window#waybar { background: transparent; color: #ebebf0; }
+window#waybar.apple-menu > box {
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 20%,transparent 70%,rgba(255,255,255,.09)),
+    linear-gradient(180deg,rgba(28,29,33,.44),rgba(23,24,27,.56));
+  border: 1px solid rgba(255,255,255,.20); border-radius: 13px;
+  padding: 0 12px;
+  box-shadow: inset 0 1px rgba(255,255,255,.36), inset 0 -1px rgba(255,255,255,.11);
+}
+#custom-launcher {padding: 0 10px; font-size: 16px;}
+#window {color: #cfd0d5; padding: 0 8px;}
+#workspaces button {color:#bfc0c5; background:transparent; min-width:17px; padding: 0 5px; margin:4px 1px; border-radius:9px; transition: background-color 200ms ease, color 180ms ease;}
+#workspaces button.active {color: #fff; background-color:rgba(235,236,255,.18);}
+#clock,#network,#pulseaudio,#battery,#tray { padding:0 6px; }
+/* Translucide uniquement dans la capsule ; le reste de l’écran est intact. */
+window#waybar.apple-dock-auto,window#waybar.apple-dock-auto > box {background-color:transparent;}
+window#waybar.apple-dock-auto .modules-center {
+  margin: 13px 6px 23px; padding: 4px 8px;
+  background-color: transparent;
+  border: 1px solid rgba(255,255,255,.39); border-radius: 26px;
+  box-shadow: inset 0 1px rgba(255,255,255,.59), inset 0 -1px rgba(255,255,255,.27), 0 3px 8px rgba(0,0,0,.29);
+}
+/* Même géométrie au repos, au survol et au clic. */
+.apple-dock-auto #custom-finder,
+.apple-dock-auto #custom-browser,
+.apple-dock-auto #custom-terminal,
+.apple-dock-auto #custom-apps,
+.apple-dock-auto #taskbar button {
+  color: #e7e8ee;
+  min-width: 46px; min-height: 44px;
+  padding: 0; margin: 1px 2px; border: 0; border-radius: 9px;
+  background-color: transparent; background-image: none; box-shadow: none;
+  transition: background-color 180ms ease;
+}
+.apple-dock-auto #taskbar button > box,
+.apple-dock-auto #taskbar button image {
+  padding: 0; margin: 0; border: 0;
+}
+.apple-dock-auto #custom-finder,
+.apple-dock-auto #custom-browser,
+.apple-dock-auto #custom-terminal,
+.apple-dock-auto #custom-apps { font-size: 22px; }
+.apple-dock-auto #taskbar button.active { box-shadow: inset 0 -2px rgba(228,233,248,.66); }
+.apple-dock-auto #taskbar button:hover,
+.apple-dock-auto #custom-apps:hover,
+.apple-dock-auto #custom-browser:hover,
+.apple-dock-auto #custom-terminal:hover,
+.apple-dock-auto #custom-finder:hover { background-color: rgba(230,233,247,.16); }
+tooltip { background:rgba(28,29,33,.93); color:#ededf3; border:1px solid rgba(223,226,240,.22); border-radius:10px; }
+
+#custom-reglages { padding: 0 8px; font-size: 15px; }
+#custom-reglages:hover { color: #fff; background-color: rgba(255,255,255,.12); border-radius: 7px; }
+
+.apple-menu #bluetooth, .apple-menu #backlight { padding: 0 6px; }
+.apple-menu #network, .apple-menu #bluetooth,
+.apple-menu #pulseaudio, .apple-menu #backlight {
+  margin: 3px 1px; border-radius: 7px;
+  transition: background-color 160ms ease;
+}
+.apple-menu #network:hover, .apple-menu #bluetooth:hover,
+.apple-menu #pulseaudio:hover, .apple-menu #backlight:hover {
+  background-color: rgba(255,255,255,.13); color: #fff;
+}
+.apple-menu #network.disconnected, .apple-menu #bluetooth.off,
+.apple-menu #bluetooth.disabled, .apple-menu #pulseaudio.muted { color: #c4c6ce; }
+.apple-menu #bluetooth.connected { box-shadow: inset 0 -2px rgba(238,240,251,.56); }
+.apple-menu #bluetooth.off, .apple-menu #bluetooth.disabled,
+.apple-menu #network.disconnected { opacity: .53; }
+
+.apple-menu #custom-verrouillage { padding: 0 5px; }
+.apple-menu #custom-verrouillage:hover { background-color: rgba(255,255,255,.12); border-radius: 7px; }

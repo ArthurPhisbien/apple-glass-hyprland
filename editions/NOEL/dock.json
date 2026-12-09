@@ -1,0 +1,49 @@
+{
+  "name": "apple-dock-auto",
+  "position": "bottom",
+  "layer": "top",
+  "height": 98,
+  "exclusive": false,
+  "start_hidden": true,
+  "margin-bottom": 0,
+  "on-sigusr1": "show",
+  "on-sigusr2": "hide",
+  "modules-center": [
+    "custom/finder",
+    "custom/browser",
+    "custom/terminal",
+    "wlr/taskbar",
+    "custom/apps"
+  ],
+  "custom/finder": {
+    "format": "◆",
+    "on-click": "python3 \"$APPLE_GLASS_DIR/applications.py\" fichiers",
+    "tooltip-format": "Fichiers"
+  },
+  "custom/terminal": {
+    "format": "⌘",
+    "on-click": "python3 \"$APPLE_GLASS_DIR/applications.py\" terminal",
+    "tooltip-format": "Terminal"
+  },
+  "custom/apps": {
+    "format": "⠿",
+    "on-click": "\"$APPLE_GLASS_DIR/lanceur.sh\"",
+    "tooltip-format": "Applications"
+  },
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 32,
+    "justify": "center",
+    "expand": false,
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "all-outputs": false
+  },
+  "custom/browser": {
+    "format": "◎",
+    "on-click": "python3 \"$APPLE_GLASS_DIR/applications.py\" navigateur",
+    "tooltip-format": "Navigateur"
+  },
+  "fixed-center": true,
+  "reload_style_on_change": true
+}

@@ -1,5 +1,28 @@
 # Apple Glass pour Hyprland
 
+| Édition | Contenu |
+| --- | --- |
+| [Normal](editions/Normal) | Dock Liquid Glass, Waybar, lanceur, panneaux synchronisés et verrouillage Normal. |
+| [Noël](editions/NOEL) | Guirlande, neige réglable, panneaux synchronisés et verrouillage de Noël. |
+
+Depuis le dossier de l’édition, `bash essayer.sh` lance un essai réversible (`Ctrl+C` pour arrêter). La version historique V9.8 reste disponible à la racine.
+
+### Installer Noël à chaque ouverture de session
+
+Dans une session Hyprland, après avoir arrêté l’essai précédent :
+
+```bash
+cd editions/NOEL
+bash activer-noel.sh
+```
+
+Le script installe dans ton dossier utilisateur et ajoute un bloc de démarrage à la configuration Hyprland, dont il garde une sauvegarde. Il ne modifie ni l’écran de connexion ni les paquets système. Il faut Python 3, Waybar, Wofi, Hyprlock et GTK Layer Shell. Pas de compilation ni de chargement HyprGlass au démarrage : la lentille GPU reste un essai séparé avec `bash lancer-lentille.sh`.
+
+Déconnecte-toi puis reconnecte-toi. Pour revenir au démarrage habituel, lance `bash activer-noel.sh --desactiver` et reconnecte-toi. Si ta configuration n’est pas à l’emplacement habituel, ajoute `--config /chemin/vers/hyprland.lua` aux deux commandes.
+
+## Documentation historique (V9.8)
+
+
 Thème de bureau réversible, inspiré du verre de macOS. Ce n’est ni macOS ni
 son moteur natif de réfraction.
 
