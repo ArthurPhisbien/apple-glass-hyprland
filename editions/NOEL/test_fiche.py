@@ -1,4 +1,5 @@
 import json
+import tempfile
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
@@ -16,6 +17,15 @@ class FicheTests(TestCase):
                     "Super + Maj + ←","Changer de fenêtre","Ctrl + Code 47"):
             self.assertIn(key,text)
         self.assertNotIn("secret-shell-argument",text)
+
+    def test_keeps_local_hints_without_running_the_old_script(self):
+        with tempfile.TemporaryDirectory() as d:
+            help_file=Path(d)/"help.py"
+            help_file.write_text("raise RuntimeError('ne pas lancer')\nEXTRA=[('Tactile','Geste','Changer de bureau')]")
+            hints=fiche.local_hints(help_file)
+            self.assertIn("Changer de bureau"," ".join(fiche.lines([],hints)))
+            help_file.write_text("EXTRA=get_dynamic_entries()")
+            self.assertEqual(fiche.local_hints(help_file),[])
 
     def test_search_is_read_only_and_ignores_local_wofi_config(self):
         rows=[{"key":"Q","modmask":64,"description":"[Fenêtre] Fermer"}]

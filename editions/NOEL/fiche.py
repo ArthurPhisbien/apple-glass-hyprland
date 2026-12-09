@@ -1,7 +1,9 @@
 """Read-only, searchable view of the current Hyprland bindings."""
+import ast
 from collections import defaultdict
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -17,7 +19,13 @@ MODS=((64,"Super"),(1,"Maj"),(4,"Ctrl"),(8,"Alt"),(16,"Mod2"),(32,"Mod3"),(128,"
 ALIASES={"return":"Entrée","space":"Espace","escape":"Échap",
          "left":"←","right":"→","up":"↑","down":"↓","backspace":"Retour",
          "mouse_down":"Molette ↓","mouse_up":"Molette ↑","tab":"Tab"}
-ORDER=("Applications","Fenêtre","Navigation","Bureaux","Système","Multimédia","Aide")
+ALIASES.update({"print":"Impr. écran","mouse:272":"Clic gauche","mouse:273":"Clic droit",
+                "xf86audioraisevolume":"Volume +","xf86audiolowervolume":"Volume −",
+                "xf86audiomute":"Muet","xf86audiomicmute":"Micro muet",
+                "xf86monbrightnessup":"Luminosité +","xf86monbrightnessdown":"Luminosité −",
+                "xf86audioplay":"Lecture","xf86audionext":"Suivant","xf86audioprev":"Précédent"})
+ORDER=("Applications","Fenêtre","Navigation","Bureaux","Souris","Captures","Système",
+       "Barre","Accessibilité","Son","Écran","Multimédia","Aide")
 PLAIN={"exec":"Lancer une commande","exec_cmd":"Lancer une commande",
        "movefocus":"Changer de fenêtre","workspace":"Changer de bureau",
        "killactive":"Fermer la fenêtre","fullscreen":"Plein écran","lua":"Action configurée"}
@@ -53,8 +61,28 @@ def group_rows(rows):
             continue
     return groups
 
-def lines(rows):
+def local_hints(path):
+    # Keep local reference tips without importing or executing a user dotfile.
+    try:
+        with path.open("rb") as f:
+            data=f.read(65537)
+        if len(data)>65536:
+            return []
+        for node in ast.parse(data).body:
+            if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="EXTRA" for t in node.targets):
+                extras=ast.literal_eval(node.value)
+                if isinstance(extras,(list,tuple)):
+                    return [tuple(map(clean,row)) for row in extras[:50] if isinstance(row,(list,tuple))
+                            and len(row)==3 and all(isinstance(part,str) and part.strip() for part in row)]
+    except (OSError,SyntaxError,ValueError,TypeError,RecursionError):
+        pass
+    return []
+
+def lines(rows,hints=()):
     groups=group_rows(rows)
+    for category,combo,title in hints:
+        if (combo,title) not in groups[category]:
+            groups[category].append((combo,title))
     order=sorted(groups,key=lambda name:(ORDER.index(name) if name in ORDER else len(ORDER),name.casefold()))
     for category in order:
         yield f'<span size="small" weight="bold" alpha="74%">{escape(category.upper())}</span>'
@@ -73,7 +101,9 @@ def show(session=None):
     rows=json.loads(fenetres.ctl("-j","binds"))
     if not isinstance(rows,list):
         raise ValueError("Liste Hyprland non reconnue.")
-    entries=list(lines(rows)) or ["Aucun raccourci actif."]
+    config=Path(os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")
+    hints=local_hints(config/"hypr/scripts/help.py")
+    entries=list(lines(rows,hints)) or ["Aucun raccourci actif."]
     prefs=reglages.read(session) if session else reglages.DEFAULTS
     with tempfile.TemporaryDirectory(prefix="apple-glass-raccourcis-") as work:
         css=Path(work)/"raccourcis.css"
