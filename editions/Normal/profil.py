@@ -23,6 +23,7 @@ import lentille
 import verre_gpu
 import raccourci
 import verrou_bind
+import fiche_bind
 
 ROOT = Path(__file__).resolve().parent
 
@@ -106,6 +107,7 @@ def run():
     cli.add_argument("--avec-marges",action="store_true",help="Garder le retrait habituel des fenêtres et de la barre")
     cli.add_argument("--sans-refraction",action="store_true",help="Garder le contraste adaptatif et couper la lentille")
     cli.add_argument("--hyprglass",metavar="MODULE.so",help="Essai GPU sans capture, avec un module HyprGlass déjà obtenu et compatible")
+    cli.add_argument("--sans-fiche",action="store_true",help="Laisser Super+F1 intact")
     cli.add_argument("--sans-super-l",action="store_true",help="Laisser Super+L intact")
     settings=cli.parse_args()
     if settings.animation_ms and not 160 <= settings.animation_ms <= 1000:
@@ -138,12 +140,13 @@ def run():
             if settings.sans_refraction:
                 cli.error("--hyprglass et --sans-refraction sont incompatibles")
             with verre_gpu.session(settings.hyprglass) as native:
-                preview(*args,live=native,lock_shortcut=not settings.sans_super_l)
+                preview(*args,live=native,lock_shortcut=not settings.sans_super_l, help_shortcut=not settings.sans_fiche)
         else:
-            preview(*args,lock_shortcut=not settings.sans_super_l)
+            preview(*args,lock_shortcut=not settings.sans_super_l, help_shortcut=not settings.sans_fiche)
 
-def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True, refraction=True, live=None, *, lock_shortcut=None):
+def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, shortcut=True, edge=True, refraction=True, live=None, *, lock_shortcut=None, help_shortcut=None):
     if lock_shortcut is None: lock_shortcut=shortcut
+    if help_shortcut is None: help_shortcut=shortcut
     old = original_waybar(display)
     if len(old) > 1:
         raise SystemExit("Plusieurs Waybar tournent dans cette session. Rien n’a été changé.")
@@ -158,6 +161,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     tile_rule = False
     initial_bind = None
     initial_lock = None
+    initial_help = None
     quitting = False
     def interrupt(_sig, _frame):
         nonlocal quitting
@@ -280,6 +284,12 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     print("Super+L : le même écran verrouillé que le cadenas Waybar.",flush=True)
                 except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
                     print(f"Super+L laissé à ta configuration : {exc}",flush=True)
+            if help_shortcut:
+                try:
+                    initial_help=fiche_bind.install(ROOT,settings_path)
+                    print("Super+F1 : raccourcis dans le style Apple Glass.",flush=True)
+                except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+                    print(f"Super+F1 laissé à ta configuration : {exc}",flush=True)
             print("Souris en bas au centre : dock. Ctrl+C ici : retour à l’origine.",flush=True)
             shown = False
             last_monitors = 0.
@@ -419,6 +429,11 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
                     verrou_bind.restore(initial_lock)
                 except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
                     print(f"Super+L : hyprctl reload si nécessaire ({exc})",file=sys.stderr)
+            if initial_help is not None:
+                try:
+                    fiche_bind.restore(initial_help)
+                except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
+                    print(f"Super+F1 : hyprctl reload si nécessaire ({exc})",file=sys.stderr)
             if stopped_old and not original_waybar(display):
                 _, argv, cwd = old[0]
                 subprocess.Popen(argv, cwd=cwd if cwd.is_dir() else Path.home(), **flags)

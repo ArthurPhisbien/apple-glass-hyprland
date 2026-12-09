@@ -84,3 +84,7 @@ sur le rayon du flou natif du plugin ; Reflets et réfraction dose la lentille.
 Relance une fois `bash activer-noel.sh` depuis **la dernière version** (Git est requis), même si Noël est déjà configuré au démarrage. À chaque connexion Hyprland puis toutes les 30 minutes pendant la session, Noël vérifie la branche `main` de ce dépôt. Les changements apportés à `editions/NOEL` sont préparés sans interrompre le bureau et chargés à la connexion suivante. Une erreur de téléchargement ou une réécriture non linéaire de l’historique conserve la version en place. Les réglages personnels ne sont pas remplacés.
 
 Depuis le dossier de l’édition, `python3 mise_a_jour.py --origine` suspend le suivi et revient à la copie installée à la prochaine connexion ; `python3 mise_a_jour.py --reprendre` le réactive. Aucun téléchargement de module exécutable HyprGlass n’est ajouté au démarrage.
+
+### Fiche des raccourcis
+
+**Super+F1** affiche les raccourcis actifs de Hyprland dans une fiche Apple Glass avec recherche. Les catégories et descriptions de ta config sont gardées ; la fiche n’exécute aucune action. Pour conserver le panneau d’origine pendant un essai : `bash essayer.sh --sans-fiche`.
