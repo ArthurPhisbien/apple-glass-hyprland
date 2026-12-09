@@ -10,11 +10,12 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import sys
 import time
 
 ROOT=Path(__file__).resolve().parent
 TAG="apple-glass-noel-autostart"
-EDITION="NOEL-Demarrage"
+EDITION="NOEL-Suivi"
 
 def config_file(explicit):
     config=Path(os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")/"hypr"
@@ -88,7 +89,7 @@ def rewrite(path, original, new):
     return True
 
 def preflight():
-    for name in ("hyprctl","waybar","wofi","hyprlock","flock"):
+    for name in ("hyprctl","waybar","wofi","hyprlock","flock","git"):
         if not shutil.which(name):
             raise RuntimeError(f"Dépendance absente : {name}. Rien n’a été changé.")
     for name in ("libgtk-3.so.0","libgtk-layer-shell.so.0"):
@@ -97,13 +98,24 @@ def preflight():
 def start_session():
     # Allow a normally autostarted Waybar to appear before the preview takes over.
     import profil
+    import mise_a_jour
     display=os.environ.get("WAYLAND_DISPLAY")
     if not display or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         return
     deadline=time.monotonic()+2
     while time.monotonic()<deadline and not profil.original_waybar(display):
         time.sleep(.15)
-    os.execvp("bash",["bash",str(ROOT/"essayer.sh"),"--sans-sondage"])
+    state=mise_a_jour.state_dir()
+    selected=mise_a_jour.choose(state)
+    runtime=os.environ.get("XDG_RUNTIME_DIR")
+    if runtime:
+        endpoint=Path(runtime)/"hypr"/os.environ["HYPRLAND_INSTANCE_SIGNATURE"]/".socket.sock"
+        try:
+            subprocess.Popen([sys.executable,str(ROOT/"mise_a_jour.py"),"--veille",str(endpoint)],
+                             stdin=subprocess.DEVNULL,start_new_session=True)
+        except OSError as exc:
+            print(f"Suivi de Noël indisponible : {exc}",flush=True)
+    os.execvp("bash",["bash",str(selected/"essayer.sh"),"--sans-sondage"])
 
 def main():
     cli=argparse.ArgumentParser(description="Activer Noël à chaque connexion Hyprland, sans sudo.")
