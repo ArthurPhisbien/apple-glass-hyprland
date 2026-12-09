@@ -88,3 +88,9 @@ Depuis le dossier de l’édition, `python3 mise_a_jour.py --origine` suspend le
 ### Fiche des raccourcis
 
 **Super+F1** affiche les raccourcis actifs de Hyprland dans une fiche Apple Glass avec recherche. Les catégories et descriptions de ta config sont gardées ; la fiche n’exécute aucune action. Pour conserver le panneau d’origine pendant un essai : `bash essayer.sh --sans-fiche`.
+
+### Alimentation et état des mises à jour
+
+Les deux éditions ajoutent un bouton d’alimentation près de l’horloge. Les actions de sortie, veille, redémarrage et extinction demandent une confirmation. Le bouton de verrouillage reste séparé.
+
+Sur Noël, l’icône des **mises à jour du profil** indique la recherche, le téléchargement et la version prête pour la prochaine connexion. Elle ne s’occupe pas des paquets Arch. Clique dessus pour déclencher une vérification quand le suivi est actif.

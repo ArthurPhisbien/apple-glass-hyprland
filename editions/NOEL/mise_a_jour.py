@@ -46,10 +46,10 @@ def atomic(path,text):
             scratch.unlink(missing_ok=True)
 
 @contextmanager
-def locked(state):
+def locked(state, *, blocking=True):
     state.mkdir(parents=True,exist_ok=True)
     with (state/"update.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+        fcntl.flock(lock,fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
         yield
 
 def choose(state,fallback=ROOT):
@@ -98,36 +98,53 @@ def unpack(data,stage):
     for path in stage.rglob("*.sh"):
         subprocess.run(["bash","-n",str(path)],check=True,timeout=5)
 
-def check(state):
-    with locked(state):
+def set_phase(state, name):
+    try:
+        atomic(state/"phase",name+"\n")
+    except OSError:
+        pass  # Failure to report progress must not prevent a valid update.
+
+def check(state, *, blocking=True):
+    with locked(state,blocking=blocking):
         if (state/"pause").exists():
             return False
-        repo=state/"depot"
-        repo.mkdir(exist_ok=True)
-        if not (repo/".git").is_dir():
-            git(repo,"init","--template=")
-        git(repo,"fetch","--no-tags","--no-recurse-submodules",REPO,BRANCH)
-        commit=git(repo,"rev-parse","FETCH_HEAD^{commit}").decode().strip()
-        prior=revision(state/"commit") or BASE
-        git(repo,"merge-base","--is-ancestor",prior,commit)
-        tree=git(repo,"rev-parse",f"{commit}:{PREFIX}").decode().strip()
-        if not HASH.fullmatch(tree):
-            raise ValueError("Révision Noël non reconnue.")
-        dest=state/tree
-        if not (dest/"essayer.sh").is_file():
-            entries=git(repo,"ls-tree","-rl",commit,"--",str(PREFIX)).splitlines()
-            sizes=[row.split(b"\t",1)[0].split()[-1] for row in entries]
-            if not sizes or len(sizes)>500 or sum(int(s) for s in sizes)>LIMIT:
-                raise ValueError("Taille de la mise à jour inattendue.")
-            with tempfile.TemporaryDirectory(prefix=".preparation-",dir=state) as d:
-                stage=Path(d)/"edition"
-                stage.mkdir()
-                unpack(git(repo,"archive",commit,"--",str(PREFIX)),stage)
-                stage.rename(dest)
-        changed=revision(state/"version")!=tree
-        atomic(state/"version",tree+"\n")
-        atomic(state/"commit",commit+"\n")
+        set_phase(state,"checking")
+        try:
+            changed=stage_version(state)
+        except (OSError,ValueError,SyntaxError,subprocess.SubprocessError):
+            set_phase(state,"error")
+            raise
+        set_phase(state,"idle")
         return changed
+
+def stage_version(state):
+    repo=state/"depot"
+    repo.mkdir(exist_ok=True)
+    if not (repo/".git").is_dir():
+        git(repo,"init","--template=")
+    git(repo,"fetch","--no-tags","--no-recurse-submodules",REPO,BRANCH)
+    commit=git(repo,"rev-parse","FETCH_HEAD^{commit}").decode().strip()
+    prior=revision(state/"commit") or BASE
+    git(repo,"merge-base","--is-ancestor",prior,commit)
+    tree=git(repo,"rev-parse",f"{commit}:{PREFIX}").decode().strip()
+    if not HASH.fullmatch(tree):
+        raise ValueError("Révision Noël non reconnue.")
+    dest=state/tree
+    if not (dest/"essayer.sh").is_file():
+        set_phase(state,"preparing")
+        entries=git(repo,"ls-tree","-rl",commit,"--",str(PREFIX)).splitlines()
+        sizes=[row.split(b"\t",1)[0].split()[-1] for row in entries]
+        if not sizes or len(sizes)>500 or sum(int(s) for s in sizes)>LIMIT:
+            raise ValueError("Taille de la mise à jour inattendue.")
+        with tempfile.TemporaryDirectory(prefix=".preparation-",dir=state) as d:
+            stage=Path(d)/"edition"
+            stage.mkdir()
+            unpack(git(repo,"archive",commit,"--",str(PREFIX)),stage)
+            stage.rename(dest)
+    changed=revision(state/"version")!=tree
+    atomic(state/"version",tree+"\n")
+    atomic(state/"commit",commit+"\n")
+    return changed
 
 def watch(state,endpoint):
     state.mkdir(parents=True,exist_ok=True)

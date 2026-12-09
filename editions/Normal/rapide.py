@@ -27,6 +27,7 @@ def icon_css():
     selectors = {"#network":"wifi", "#network.ethernet":"ethernet",
                  "#bluetooth":"bluetooth", "#pulseaudio":"audio",
                  "#pulseaudio.muted":"muet", "#backlight":"luminosite", "#battery":"batterie",
+                 "#custom-alimentation":"alimentation",
                  "#custom-verrouillage":"verrouillage"}
     base = ", ".join(f".apple-menu {sel}" for sel in selectors if "." not in sel)
     icons = "".join(f'.apple-menu {sel} {{background-image:url("{(ROOT / "icones" / (name+".svg")).resolve().as_uri()}");}}\n'

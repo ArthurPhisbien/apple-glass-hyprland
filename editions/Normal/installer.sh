@@ -13,13 +13,13 @@ if [[ -e "$dest" || -L "$dest" ]]; then
 fi
 stage=$(mktemp -d -- "$base/.install.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
-files=(fiche.py fiche.css fiche_bind.py verrouiller.sh verrou_bind.py Apercu-Verrouillage.jpg README.md LIS-MOI.txt essayer.sh installer.sh lanceur.sh reglages-systeme.sh rapide.py reseaux.py popup.css profil.py fenetres.py raccourci.py applications.py contraste.py matiere.py lentille.py fond_panneau.py verre_gpu.py mouvement.py reglages.py dock.json haut.json verre.css wofi.css reglages.css)
+files=(alimentation.py alimentation.css fiche.py fiche.css fiche_bind.py verrouiller.sh verrou_bind.py Apercu-Verrouillage.jpg README.md LIS-MOI.txt essayer.sh installer.sh lanceur.sh reglages-systeme.sh rapide.py reseaux.py popup.css profil.py fenetres.py raccourci.py applications.py contraste.py matiere.py lentille.py fond_panneau.py verre_gpu.py mouvement.py reglages.py dock.json haut.json verre.css wofi.css reglages.css)
 for file in "${files[@]}"; do
   [[ -f "$src/$file" && ! -L "$src/$file" ]] || { printf 'Fichier manquant ou invalide : %s\n' "$file" >&2; exit 1; }
   cp -- "$src/$file" "$stage/$file"
 done
 mkdir -- "$stage/icones"
-for icon in wifi ethernet bluetooth audio muet luminosite batterie verrouillage; do
+for icon in alimentation wifi ethernet bluetooth audio muet luminosite batterie verrouillage; do
   file="icones/$icon.svg"
   [[ -f "$src/$file" && ! -L "$src/$file" ]] || { printf 'Icône manquante : %s\n' "$file" >&2; exit 1; }
   cp -- "$src/$file" "$stage/$file"

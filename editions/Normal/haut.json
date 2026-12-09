@@ -23,6 +23,7 @@
     "battery",
     "custom/reglages",
     "custom/verrouillage",
+    "custom/alimentation",
     "clock"
   ],
   "custom/launcher": {
@@ -99,5 +100,10 @@
     "format": " ",
     "tooltip-format": "Verrouiller la session",
     "on-click": "bash \"$APPLE_GLASS_DIR/verrouiller.sh\" --waybar"
+  },
+  "custom/alimentation": {
+    "format": " ",
+    "tooltip-format": "Alimentation",
+    "on-click": "python3 \"$APPLE_GLASS_DIR/alimentation.py\""
   }
 }

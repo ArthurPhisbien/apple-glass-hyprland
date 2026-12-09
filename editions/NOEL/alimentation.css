@@ -1,0 +1,11 @@
+* { font-family: "Inter", "Noto Sans", sans-serif; font-size: 15px; color: #f7f7fa; }
+window { border: 1px solid transparent; background-color: rgba(13,14,18,.30); }
+#outer-box { padding: 14px; }
+#input { margin: 0 0 9px; padding: 7px 11px; background: rgba(15,16,20,.50);
+  border: 1px solid rgba(255,255,255,.21); border-radius: 14px; color: #fff; box-shadow: none; }
+#inner-box, #scroll { background: transparent; }
+#entry { margin: 2px 0; border-radius: 12px; padding: 6px 12px; }
+#entry:selected { background: rgba(255,255,255,.19); outline: none; }
+#text { text-shadow: 0 1px 3px rgba(0,0,0,.72); }
+scrollbar trough { background: transparent; }
+scrollbar slider { min-width: 4px; background: rgba(255,255,255,.36); border-radius: 5px; border: 0; }

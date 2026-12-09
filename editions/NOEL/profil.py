@@ -24,6 +24,7 @@ import verre_gpu
 import raccourci
 import verrou_bind
 import fiche_bind
+import indicateur_maj
 
 ROOT = Path(__file__).resolve().parent
 
@@ -181,7 +182,7 @@ def preview(endpoint, monitors, display, adapt=True, level=None, motion_ms=440, 
     if not isinstance(output,str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,100}",output):
         raise RuntimeError("Écran de test non identifié.")
     top_base=(ROOT/"verre.css").read_text()
-    top_icons=rapide.icon_css()
+    top_icons=rapide.icon_css()+indicateur_maj.css()
     base_css=top_base
     if motion_ms:
         base_css += mouvement.HOVER
